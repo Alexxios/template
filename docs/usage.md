@@ -12,11 +12,26 @@ cookiecutter . --directory src/base
 
 ## Web workspace
 
-The `web` template starts with empty `services/`, `libs/`, and `tests/` directories.
+The `web` template starts with empty `services/` and `libs/` directories, plus
+Compose validation tests in `tests/infra/`.
 It provides per-member package generators and a PostgreSQL/Redis/Prometheus/Grafana
 Compose starter under `infra/`, with persistent storage, database health checks,
 and a provisioned Prometheus data source.
 It includes a justfile, LICENSE, pre-commit, MkDocs, and Python tooling.
+It also generates TEAM.md, CONTRIBUTING.md, AGENTS.md, Issue/PR templates, repository
+setup and workflow rules, and starting architecture/data/API/migration documentation.
+Follow the generated `docs/repository-setup.md` to grant mentor access, configure
+Git identities and protect `main` with one external approval and the **Repository checks**
+CI gate. Cookiecutter writes files; it does not apply GitHub repository settings.
+
+TEAM.md has automatic and manual evidence columns. A workflow proposes updates
+through a PR, using merged PRs by author and excluding trivial files. The final
+additional-contribution column deduplicates both sources and excludes work confined
+to the participant's own paths. `just team-sync OWNER/REPO` rebuilds it locally;
+see generated `docs/team-contributions.md` for the manual evidence format and limits.
+Set the repository variable `REPOSITORY_MAINTENANCE_ISSUE` to the Issue number used
+for recurring TEAM updates and badge setup. Both automations need the normal review
+and CI checks; neither pushes directly to `main`.
 
 ```bash
 cd <project_slug>
@@ -60,7 +75,7 @@ The web template supports GitHub Actions only and asks for no repository or URL.
 Badges start as **not published**. After enabling GitHub Actions as the Pages
 source, the one-time setup workflow opens a PR binding README links to the actual
 Pages URL. That PR also binds the service, library, and workspace README templates
-and deletes both its workflow and `scripts/bind_badges.py`. Future members render
+and deletes both its workflow and `scripts/codegen/bind_badges.py`. Future members render
 links directly from the templates. It uses the built-in `GITHUB_TOKEN`; enable
 **Allow GitHub Actions to create and approve pull requests** under
 Settings → Actions → General.
@@ -251,7 +266,7 @@ To build the same combined site locally with GitHub CLI authentication:
 ```bash
 make bootstrap
 uv run python -m scripts.build_pages --repository Alexxios/template --branch main
-python -m http.server --directory site 8000
+uv run python -m http.server --directory site 8000
 ```
 
 For an offline preview, unpack retained `generated-<template>-ci` artifacts into
@@ -266,3 +281,9 @@ uv run python -m scripts.build_pages --artifacts-dir /tmp/template-artifacts
 GitHub is the primary repository for development and pull requests. Sourcecraft
 CI configuration and its integration workflow are retained; any Sourcecraft
 mirror should follow GitHub.
+
+
+The web template accepts `https=no|yes` and `pr_previews=no|yes` (both default to
+`no`). The workspace always starts empty; add members with `just new-service`
+and `just new-lib`. HTTPS examples target a service named `api` created by
+that command. See the generated `docs/security.md` and `docs/ci-reports.md`.

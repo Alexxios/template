@@ -27,6 +27,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "{% endraw %}{{cookiecutter.python_version}}{% raw %}"
@@ -64,16 +65,19 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "{% endraw %}{{cookiecutter.python_version}}{% raw %}"
       - name: Install tools
         id: tools
         run: |
-          python -m pip install uv rust-just
+          uv tool install rust-just
           just bootstrap
       - name: Check generated files
         run: just check-generated
+      - name: Validate team table
+        run: just check-team
       - name: Build documentation
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: just docs
@@ -98,13 +102,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "{% endraw %}{{cookiecutter.python_version}}{% raw %}"
       - name: Install tools
         id: tools
         run: |
-          python -m pip install uv rust-just
+          uv tool install rust-just
           just bootstrap
       - name: Lint and formatting
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
@@ -117,6 +122,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: report-${{ matrix.id }}
+          retention-days: 14
           path: reports/
           if-no-files-found: warn
 
@@ -131,6 +137,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "{% endraw %}{{cookiecutter.python_version}}{% raw %}"
@@ -140,7 +147,7 @@ jobs:
           package-manager-cache: false
       - name: Install reporting tools
         run: |
-          python -m pip install uv rust-just
+          uv tool install rust-just
           just bootstrap
           npm install --prefix .github --no-package-lock
       - uses: actions/download-artifact@v8
@@ -150,27 +157,24 @@ jobs:
           path: reports/
       - name: Restore Allure history
         id: history
-        if: ${{ inputs.publish }}
         uses: actions/cache/restore@v6
         with:
           path: .allure-history/
-          key: allure-history-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: allure-history-${{ github.ref_name }}-
+          key: allure-history-${{ github.base_ref || github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: allure-history-${{ github.base_ref || github.ref_name }}-
       - name: Build each scope's Allure report
         run: |
           while IFS= read -r member; do
             output="reports/$member"
             mkdir -p "$output/allure-results"
             args=()
-            if [ "$PUBLISH" = true ]; then
-              history=".allure-history/$member.jsonl"
-              mkdir -p "$(dirname "$history")"
-              args+=(--history-path "$history")
-            fi
+            history=".allure-history/$member.jsonl"
+            mkdir -p "$(dirname "$history")"
+            args+=(--history-path "$history")
             .github/node_modules/.bin/allure awesome "$output/allure-results" \
               --single-file --output "$output/allure" "${args[@]}"
             if [ "$PUBLISH" = true ]; then cp "$history" "$output/history.jsonl"; fi
-          done < <(python -c 'import json, os; print("\n".join(row["path"] for row in json.loads(os.environ["MATRIX"])["include"]))')
+          done < <(uv run --no-project python -c 'import json, os; print("\n".join(row["path"] for row in json.loads(os.environ["MATRIX"])["include"]))')
         env:
           PUBLISH: ${{ inputs.publish }}
           MATRIX: ${{ needs.discover.outputs.matrix }}
@@ -182,11 +186,14 @@ jobs:
           key: ${{ steps.history.outputs.cache-primary-key }}
       - name: Build report pages and badges
         run: just reports
+      - name: Summarize available results (including failed tests)
+        run: uv run --no-project python -m scripts.reports.summary reports >> "$GITHUB_STEP_SUMMARY"
       - name: Retain combined reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: check-reports
+          retention-days: 14
           path: reports/
           if-no-files-found: warn
       - uses: actions/download-artifact@v8
@@ -199,7 +206,14 @@ jobs:
         run: |
           mkdir -p site/reports
           cp -R reports/. site/reports/
-      - name: Upload Pages artifact
+{% endraw %}{% if cookiecutter.pr_previews == 'yes' %}{% raw %}      - name: Retain default branch site for the serialized publisher
+        if: ${{ inputs.publish }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-bundle
+          path: site/
+          retention-days: 7
+{% endraw %}{% endif %}{% raw %}      - name: Upload Pages artifact
         id: pages
         if: ${{ inputs.publish }}
         uses: actions/upload-pages-artifact@v5

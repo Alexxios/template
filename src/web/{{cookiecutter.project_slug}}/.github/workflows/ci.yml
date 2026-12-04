@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: default-branch-pages
+  group: {% endraw %}{% if cookiecutter.pr_previews == 'yes' %}default-branch-checks{% else %}default-branch-pages{% endif %}{% raw %}
   queue: max
   cancel-in-progress: false
 
@@ -19,7 +19,7 @@ jobs:
     with:
       publish: true
 
-  deploy:
+{% endraw %}{% if cookiecutter.pr_previews != 'yes' %}{% raw %}  deploy:
     needs: checks
     if: ${{ !cancelled() && needs.checks.outputs.pages-ready == 'true' }}
     runs-on: ubuntu-latest
@@ -33,4 +33,4 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: deployment
-{% endraw %}
+{% endraw %}{% endif %}

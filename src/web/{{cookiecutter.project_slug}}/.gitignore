@@ -31,9 +31,7 @@ coverage.xml
 .allure/
 allure-results/
 allure-report/
-reports/
-!templates/reports/
-!templates/reports/**
+/reports/
 prof/
 
 # Tox
@@ -47,6 +45,9 @@ site/
 .vscode/
 *.swp
 .DS_Store
+
+# Local development TLS material
+infra/nginx/certs/
 
 # Local environment and secrets
 .env

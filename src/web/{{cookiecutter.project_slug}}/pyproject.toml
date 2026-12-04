@@ -13,16 +13,22 @@ requires-python = ">={{cookiecutter.python_min_version}}"
 # The root manages shared dependencies and tooling; workspace members are installable packages.
 [tool.uv]
 package = false
+# Semgrep pins an older OpenTelemetry; resolve it in the security group only.
+conflicts = [[{ package = "{{cookiecutter.project_slug}}" }, { group = "security" }]]
 
 [tool.uv.workspace]
 members = ["services/*", "libs/*"]
 exclude = ["services/.*", "libs/.*"]
 
+[tool.team_contributions]
+# Exact files or directory prefixes ending in /. Keep engineering work countable.
+ignored_paths = ["TEAM.md", "TEAMS.md", "templates/team/"]
+
 [tool.ruff]
 src = ["services/*/src", "libs/*/src"]
 line-length = 100
 target-version = "py{{cookiecutter.python_min_version.replace('.', '')}}"
-extend-exclude = ["templates", "site", "reports", ".venvs", "build", "dist"]
+extend-exclude = ["templates", "site", "./reports", ".venvs", "build", "dist"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "C4"]

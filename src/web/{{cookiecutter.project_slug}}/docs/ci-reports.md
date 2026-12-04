@@ -61,11 +61,11 @@ under the integration scope, along with the shared root `conftest.py`. Members
 run their own lint and formatting checks.
 
 Native Ruff, pytest, coverage, and Allure outputs go directly to each scope's
-report directory. `build_reports.py` only summarizes those outputs; it neither
+report directory. `scripts/reports/build.py` only summarizes those outputs; it neither
 runs checks nor partitions workspace-wide results. Missing results/tool errors
 show unavailable, empty suites show no tests, and skipped suites show skipped.
 Reports are published after failing checks when report generation succeeds;
-the checks keep their failure status. PRs retain artifacts without publishing.
+the checks keep their failure status. PRs retain artifacts and receive a result summary; hosted previews are optional.
 
 ## Browser failure videos
 
@@ -103,14 +103,16 @@ initially contain neutral **not published** Shields badges.
 2. Under Settings → Actions → General → Workflow permissions, enable **Allow
    GitHub Actions to create and approve pull requests**. Organization policy must
    permit this setting.
-3. Push the project. After a successful Pages deployment, `bootstrap-badges.yml`
+3. Create a maintenance Issue and set the Actions repository variable
+   `REPOSITORY_MAINTENANCE_ISSUE` to its number; see [repository setup](repository-setup.md).
+4. Push the project. After a successful Pages deployment, `bootstrap-badges.yml`
    reads the actual Pages URL from GitHub (including custom domains) and opens
-   the `automation/bootstrap-badges` PR. If PR creation was disabled, enable it
+   a `docs/bootstrap-badges-<run>-<attempt>` PR. If PR creation was disabled, enable it
    and rerun the failed setup workflow from Actions.
-4. If the PR's checks await approval, select **Approve workflows to run**. Review
+5. If the PR's checks await approval, select **Approve workflows to run**. Review
    and merge the PR. It binds badge links in existing member READMEs and in the
    service, library, and workspace README templates, then regenerates the workspace
-   README. It deletes both its workflow and `scripts/bind_badges.py` in that PR.
+   README. It deletes both its workflow and `scripts/codegen/bind_badges.py` in that PR.
 
 The setup uses the built-in `GITHUB_TOKEN` with `contents: write` and
 `pull-requests: write`; no custom token or secret is required. The workflow file
@@ -118,7 +120,10 @@ change is a deletion only. The PR does not create or modify workflow YAML.
 GitHub can require approval before running checks on token-created PRs; see
 [GitHub's workflow-triggering rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow).
 
-Reruns use the same PR branch. The workflow only responds to default-branch
+Reruns leave an existing open proposal unchanged to preserve its history during
+review. If it needs updating from `main`, use a merge commit; after closing it,
+rerunning may create a fresh proposal. Automated commits use the GitHub Actions
+bot identity. The workflow only responds to default-branch
 publication from this repository and checks that the deployment job succeeded,
 even when some member checks failed. It never uses PR artifacts or code.
 
@@ -170,6 +175,43 @@ file. It then saves the histories using a unique run/attempt key. Failed test
 runs still enter history. Default-branch workflows are serialized to avoid
 competing history updates. Cache eviction starts new history.
 
-PRs build Allure reports without restoring or saving history. Each scope's
+PRs restore history from their base branch (`github.base_ref`) but never save it back. Each scope's
 artifact is uploaded even if its checks fail; the reporting job collects them
 into `check-reports` and, on the default branch, the Pages artifact.
+
+
+## PR summaries and optional hosted previews
+
+The unprivileged reporting job writes its existing per-scope summaries to the job
+summary. A separate `workflow_run` workflow posts a PR comment after a run, including
+failed tests when their reports exist. It reads only JSON from that exact run's
+artifact created during that run attempt (never an earlier retry artifact) and
+executes only default-branch scripts with stdlib; it never checks out
+or installs PR code. Closed PRs and superseded heads are ignored. Reruns have their
+own summary, and retrying the same run/attempt does not duplicate its comment.
+Raw scope and combined report artifacts are retained for 14 days.
+No Allure action or version ban is added: the existing pinned Allure CLI builder
+continues to own report generation.
+
+Set `pr_previews=yes` at generation to enable hosted previews for same-repository
+PRs. Fork PRs retain their artifacts and summaries, but their HTML is never hosted.
+The trusted publisher consumes report files as data, rejects archive traversal and
+links, and never executes them. Generated HTML is active content: use this option
+only for collaborators whose report content you trust on the Pages origin.
+
+One concurrency group serializes **all** Pages deployments. The default-branch
+workflow supplies a site artifact; the publisher merges it with recent previews.
+It restores the previous successfully deployed snapshot from an Actions artifact,
+with 7-day retention refreshed by its daily cleanup. If that artifact expires or
+is deleted, the next publication starts a new snapshot; run default-branch CI to
+restore documentation. Previews are capped at 20, expire after 14 days, and closed
+PR directories are removed on close, daily cleanup, or any publication. A close
+trigger uses default-branch code, never the closing PR's checkout.
+
+The publisher takes the actual URL returned by `actions/deploy-pages`, including
+custom domains, and posts a preview link only after deployment succeeds and only
+if that PR head is still current. No repository URL is hardcoded. Snapshot storage
+and comments require Actions read / PR write permissions; deployment requires
+Pages write and OIDC. There is no contents write permission in the publisher.
+Configure the `github-pages` environment to permit this default-branch publisher.
+The one-time badge setup waits for successful publication of default-branch reports.

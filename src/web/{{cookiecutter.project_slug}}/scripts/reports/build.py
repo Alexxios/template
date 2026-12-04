@@ -7,8 +7,9 @@ import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from codegen import ROOT, members
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+from scripts.codegen.render import ROOT, members
 
 REPORTS = ROOT / "reports"
 

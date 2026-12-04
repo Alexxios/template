@@ -2,7 +2,7 @@
 
 on:
   workflow_run:
-    workflows: [Default branch checks and Pages deployment]
+    workflows: [{% endraw %}{% if cookiecutter.pr_previews == 'yes' %}Publish report previews{% else %}Default branch checks and Pages deployment{% endif %}{% raw %}]
     types: [completed]
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
     if: >-
       github.event.workflow_run.head_branch == github.event.repository.default_branch &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event)
+      contains(fromJSON('{% endraw %}{% if cookiecutter.pr_previews == 'yes' %}["workflow_run", "workflow_dispatch", "schedule"]{% else %}["push", "workflow_dispatch"]{% endif %}{% raw %}'), github.event.workflow_run.event)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,43 +31,71 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           deployed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --paginate \
-            --jq '.jobs[] | select(.name == "deploy" and .conclusion == "success") | .id')
+            --jq '.jobs[] | select(.name == "{% endraw %}{% if cookiecutter.pr_previews == 'yes' %}default-site-published{% else %}deploy{% endif %}{% raw %}" and .conclusion == "success") | .id')
           if [ -n "$deployed" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v7
+      - name: Keep the pending proposal unchanged during review
+        id: pending
         if: ${{ steps.publication.outputs.ready == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --paginate \
+            --jq '.[] | select(.head.repo.full_name == .base.repo.full_name and
+              (.head.ref | startswith("docs/bootstrap-badges-"))) | .number')
+          if [ -n "$existing" ]; then echo 'exists=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Validate maintenance Issue setting
+        if: ${{ steps.publication.outputs.ready == 'true' && steps.pending.outputs.exists != 'true' }}
+        env:
+          MAINTENANCE_ISSUE: ${{ vars.REPOSITORY_MAINTENANCE_ISSUE }}
+        run: |
+          if [[ ! "$MAINTENANCE_ISSUE" =~ ^[1-9][0-9]*$ ]]; then
+            echo 'Set REPOSITORY_MAINTENANCE_ISSUE to the number of the team maintenance Issue.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        if: ${{ steps.publication.outputs.ready == 'true' && steps.pending.outputs.exists != 'true' }}
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-python@v7
-        if: ${{ steps.publication.outputs.ready == 'true' && hashFiles('.github/workflows/bootstrap-badges.yml') != '' }}
+        if: ${{ steps.publication.outputs.ready == 'true' && steps.pending.outputs.exists != 'true' && hashFiles('.github/workflows/bootstrap-badges.yml') != '' }}
         with:
           python-version: "{% endraw %}{{cookiecutter.python_version}}{% raw %}"
       - name: Bind README and template links and remove setup files
         id: bind
-        if: ${{ steps.publication.outputs.ready == 'true' && hashFiles('.github/workflows/bootstrap-badges.yml') != '' }}
+        if: ${{ steps.publication.outputs.ready == 'true' && steps.pending.outputs.exists != 'true' && hashFiles('.github/workflows/bootstrap-badges.yml') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -m pip install uv rust-just
+          uv tool install rust-just
           just bootstrap
           pages_url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
-          uv run --group dev python scripts/bind_badges.py --pages-url "$pages_url"
+          uv run --group dev python -m scripts.codegen.bind_badges --pages-url "$pages_url"
           just check-generated
-          rm .github/workflows/bootstrap-badges.yml scripts/bind_badges.py
-      - name: Open or update the setup PR
+          rm .github/workflows/bootstrap-badges.yml scripts/codegen/bind_badges.py
+      - name: Open the setup PR
         if: ${{ steps.bind.outcome == 'success' }}
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ github.token }}
-          branch: automation/bootstrap-badges
+          branch: docs/bootstrap-badges-${{ github.run_id }}-${{ github.run_attempt }}
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           base: ${{ github.event.repository.default_branch }}
-          title: Set up live README badges
-          commit-message: Bind README and template badges and remove setup files
+          title: 'docs: set up live README badges'
+          commit-message: 'docs: bind README badges and remove setup files'
           body: |
+            Refs #${{ vars.REPOSITORY_MAINTENANCE_ISSUE }}
+
             Populate direct links in existing READMEs and the service, library, and
             workspace README templates using the published Pages URL.
             Remove the one-time bootstrap workflow and badge-binding script.
 
+            Validation: `just check-generated` passed. Verify the badge/report links
+            and repository checks before merging; this completes the badge setup task.
+            No schema/API changes. Produced by deterministic repository scripts, not an AI model.
+            Obtain another team member's approval before merging.
             If checks await approval, select "Approve workflows to run" on this PR before merging.
           add-paths: |
             README.md
@@ -76,6 +104,6 @@ jobs:
             templates/service/*/README.md
             templates/lib/*/README.md
             templates/readme/header.md.jinja
-            scripts/bind_badges.py
+            scripts/codegen/bind_badges.py
             .github/workflows/bootstrap-badges.yml
 {% endraw %}

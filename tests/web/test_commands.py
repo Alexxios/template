@@ -47,7 +47,7 @@ def test_pytest_creates_standard_reports_and_propagates_failures(project):
     assert result.returncode != 0
     assert "1 failed" in result.stdout
     assert (project / "reports/libs/later/test.exit").read_text() == "0\n"
-    assert (project / "reports/integration/test.exit").read_text() == "5\n"
+    assert (project / "reports/integration/test.exit").read_text() == "0\n"
 
 
 def test_positional_scope_only_checks_the_selected_member(project):
@@ -75,6 +75,13 @@ def test_format_scope_only_changes_selected_member(project):
     assert result.returncode == 0, result.stdout + result.stderr
     assert (project / "libs/common/src/common/example.py").read_text() == "value = 1\n"
     assert (project / "libs/other/src/other/example.py").read_text() == "value=1\n"
+
+
+def test_integration_lint_includes_scripts_in_reports_subdirectory(project):
+    (project / "scripts/reports/broken.py").write_text("import os\n")
+    result = run_just(project, "lint", "integration")
+    assert result.returncode != 0
+    assert "F401" in result.stdout and "scripts/reports/broken.py" in result.stdout
 
 
 @pytest.mark.parametrize("recipe", ["test", "lint", "check", "format"])

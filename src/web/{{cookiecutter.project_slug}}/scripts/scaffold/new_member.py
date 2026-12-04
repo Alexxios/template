@@ -10,12 +10,13 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from codegen import sync
 from cookiecutter.exceptions import CookiecutterException
 from cookiecutter.main import cookiecutter
 from jinja2 import TemplateError
 
-ROOT = Path(__file__).resolve().parents[1]
+from scripts.codegen.render import sync
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def create_member(kind: str, name: str, description: str) -> Path:

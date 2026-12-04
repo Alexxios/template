@@ -1,10 +1,17 @@
 """Attach finalized Playwright failure videos to the current Allure test."""
 
 import logging
+import os
 from pathlib import Path
 
 import allure
 import pytest
+from hypothesis import settings
+
+settings.register_profile("local", max_examples=50, deadline=None, print_blob=True)
+settings.register_profile("ci", parent=settings.get_profile("local"), max_examples=100)
+settings.register_profile("fuzz", parent=settings.get_profile("local"), max_examples=1000)
+settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "ci" if os.getenv("CI") else "local"))
 
 FAILED = pytest.StashKey[bool]()
 VIDEO_OUTPUT = pytest.StashKey[Path]()

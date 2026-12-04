@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from cookiecutter.main import cookiecutter
 
-from .test_web import generate, run_just, workflow
+from .test_web import ROOT, generate, run_just, workflow
 from .test_web import project as project
 
 
@@ -100,7 +100,7 @@ def remove_bootstrap_files(project):
     binding = next(step for step in steps if step.get("id") == "bind")
     cleanup = next(line for line in binding["run"].splitlines() if line.startswith("rm "))
     subprocess.run(shlex.split(cleanup), cwd=project, check=True)
-    assert not (project / "scripts/bind_badges.py").exists()
+    assert not (project / "scripts/codegen/bind_badges.py").exists()
     assert not (project / ".github/workflows/bootstrap-badges.yml").exists()
 
 
@@ -116,8 +116,21 @@ def test_binding_an_empty_workspace_prepares_future_members(project):
 
 def run_script(project, script, *args):
     return subprocess.run(
-        [sys.executable, str(project / "scripts" / script), *args],
-        cwd=project.parent,
+        [
+            str(Path(sys.prefix) / "bin/uv"),
+            "run",
+            "--project",
+            str(ROOT),
+            "--no-sync",
+            "python",
+            "-m",
+            {
+                "codegen.py": "scripts.codegen.render",
+                "bind_badges.py": "scripts.codegen.bind_badges",
+            }[script],
+            *args,
+        ],
+        cwd=project,
         capture_output=True,
         text=True,
         check=False,
@@ -219,9 +232,9 @@ def test_testpaths_discover_new_members_without_scanning_sources_or_regenerating
     assert manifest.read_bytes() == before
     result = run_just(project, "test")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert result.stdout.count("1 passed") == 3
+    assert result.stdout.count("1 passed") == 2
     shutil.rmtree(project / "libs/common")
     result = run_just(project, "test")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert result.stdout.count("1 passed") == 2
+    assert result.stdout.count("1 passed") == 1
     assert manifest.read_bytes() == before
