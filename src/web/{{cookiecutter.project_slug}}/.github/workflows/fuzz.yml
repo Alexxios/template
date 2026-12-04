@@ -1,0 +1,25 @@
+{% raw %}name: Deep property tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "{% endraw %}{{cookiecutter.python_version}}{% raw %}"
+      - run: uv tool install rust-just
+      - run: just fuzz
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: fuzz-reports
+          path: reports/
+{% endraw %}

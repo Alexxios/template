@@ -111,8 +111,8 @@ cookiecutter gh:Alexxios/template --directory src/web
 cookiecutter . --directory src/web
 ```
 
-The web template provides empty `services/`, `libs/`, and integration `tests/`
-directories in a Python 3.14 uv workspace. It includes a justfile,
+The web template provides empty `services/` and `libs/` directories and Compose
+validation under `tests/infra/` in a Python 3.14 uv workspace. It includes a justfile,
 LICENSE, pre-commit, MkDocs, pytest/coverage, and Ruff configuration. Infrastructure
 starters live in `infra/`: PostgreSQL, Redis, Prometheus, and Grafana in Compose,
 plus `k8s/` and `nginx/` placeholders. Databases include health checks and persistent
@@ -504,5 +504,8 @@ Merge these configurations into each GitHub repository's default branch to
 activate updates. Merge dependency PRs on GitHub. If maintaining a Sourcecraft
 mirror, sync it from GitHub afterwards.
 
-The web template accepts `pr_previews=no|yes` (default: `no`) for hosted PR
-report previews. See the generated `docs/ci-reports.md`.
+
+The web template accepts `https=no|yes` and `pr_previews=no|yes` (both default to
+`no`). The workspace always starts empty; add members with `just new-service`
+and `just new-lib`. HTTPS examples target a service named `api` created by
+that command. See the generated `docs/security.md` and `docs/ci-reports.md`.

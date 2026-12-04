@@ -21,3 +21,5 @@
 общую миграцию не переписывайте: добавьте следующую. Ручное изменение только
 локальной структуры БД без соответствующих файлов в репозитории запрещено.
 Локальные адреса и запуск инфраструктуры описаны в [quickstart](quickstart.md).
+
+See [security checks](security.md) for Compose validation, security scans and Hypothesis profiles.

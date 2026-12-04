@@ -166,6 +166,10 @@ codegen:
 check-generated:
     {{ python }} -m scripts.codegen.render --check
 
+# Deep property testing; scope has the same meaning as in just test.
+fuzz $scope="":
+    HYPOTHESIS_PROFILE=fuzz {{ quote(JUST) }} --justfile {{ quote(JUSTFILE) }} test "$scope"
+
 # Validate the team template without GitHub credentials.
 check-team:
     {{ python }} -m scripts.codegen.render --validate-team

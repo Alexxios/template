@@ -28,3 +28,5 @@ GitHub CI uses independent member jobs. See [CI reports](ci-reports.md) for
 Pages layout, Allure history, and the one-time PR that binds README and template
 badges and deletes its workflow and binding script. Dependabot maintains
 generated project dependencies weekly.
+
+See [security checks](security.md) for Compose validation, security scans and Hypothesis profiles.

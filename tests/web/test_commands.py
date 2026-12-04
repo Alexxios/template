@@ -47,7 +47,7 @@ def test_pytest_creates_standard_reports_and_propagates_failures(project):
     assert result.returncode != 0
     assert "1 failed" in result.stdout
     assert (project / "reports/libs/later/test.exit").read_text() == "0\n"
-    assert (project / "reports/integration/test.exit").read_text() == "5\n"
+    assert (project / "reports/integration/test.exit").read_text() == "0\n"
 
 
 def test_positional_scope_only_checks_the_selected_member(project):

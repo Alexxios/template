@@ -62,8 +62,9 @@ def generate(project, kind, name, *, description=""):
 
 
 def test_workspace_starts_empty_with_tooling_and_infrastructure(project):
-    for directory in ("services", "libs", "tests"):
+    for directory in ("services", "libs"):
         assert [entry.name for entry in (project / directory).iterdir()] == [".gitkeep"]
+    assert (project / "tests/infra/test_compose.py").is_file()
     for filename in ("LICENSE", ".pre-commit-config.yaml", "mkdocs.yml", "justfile"):
         assert (project / filename).is_file()
     assert not (project / "Makefile").exists()

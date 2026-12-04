@@ -12,7 +12,8 @@ cookiecutter . --directory src/base
 
 ## Web workspace
 
-The `web` template starts with empty `services/`, `libs/`, and `tests/` directories.
+The `web` template starts with empty `services/` and `libs/` directories, plus
+Compose validation tests in `tests/infra/`.
 It provides per-member package generators and a PostgreSQL/Redis/Prometheus/Grafana
 Compose starter under `infra/`, with persistent storage, database health checks,
 and a provisioned Prometheus data source.
@@ -281,5 +282,8 @@ GitHub is the primary repository for development and pull requests. Sourcecraft
 CI configuration and its integration workflow are retained; any Sourcecraft
 mirror should follow GitHub.
 
-The web template accepts `pr_previews=no|yes` (default: `no`) for hosted PR
-report previews. See the generated `docs/ci-reports.md`.
+
+The web template accepts `https=no|yes` and `pr_previews=no|yes` (both default to
+`no`). The workspace always starts empty; add members with `just new-service`
+and `just new-lib`. HTTPS examples target a service named `api` created by
+that command. See the generated `docs/security.md` and `docs/ci-reports.md`.

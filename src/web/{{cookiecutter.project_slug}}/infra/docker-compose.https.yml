@@ -1,0 +1,41 @@
+# Example for `just new-service api`. Compose >= 2.24.4. Layer after base + dev. Only nginx publishes ports.
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  prometheus:
+    ports: !reset []
+  grafana:
+    ports: !reset []
+  api:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    ports: !reset []
+    # Trust is restricted by transport: no TCP listener, only nginx shares this socket.
+    command: ["uv", "run", "--no-sync", "uvicorn", "api.main:app", "--uds", "/run/app/api.sock", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    volumes:
+      - proxy-socket:/run/app
+    healthcheck:
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      test: ["CMD", "uv", "run", "--no-sync", "python", "-c", "import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect('/run/app/api.sock'); s.sendall(b'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n'); assert b' 200 ' in s.recv(64)"]
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+    environment:
+      HTTPS_PORT: ${HTTPS_PORT:-8443}
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${TLS_CERT_DIR:-./nginx/certs}:/etc/nginx/certs:ro
+      - proxy-socket:/run/app:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt: [no-new-privileges:true]
+volumes:
+  proxy-socket:

@@ -11,6 +11,7 @@ nav:
   - Developer quickstart: quickstart.md
   - Development tools: tools.md
   - CI reports: ci-reports.md
+  - Security checks: security.md
   - Repository setup: repository-setup.md
   - Team workflow: repository-workflow.md
   - Contribution tracking: team-contributions.md

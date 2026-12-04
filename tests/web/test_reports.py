@@ -36,7 +36,7 @@ def test_member_badges_and_click_targets_use_only_that_members_results(project):
     result = run_just(project, "test")
     assert result.returncode != 0
     assert "1 failed, 1 passed" in result.stdout
-    assert result.stdout.count("1 passed") == 4
+    assert result.stdout.count("1 passed") == 3
     build_reports(project)
     common = member_report(project, "libs/common")
     extra = member_report(project, "libs/common_extra")

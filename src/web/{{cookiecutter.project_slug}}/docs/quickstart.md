@@ -282,3 +282,5 @@ docker compose --env-file .env -f infra/docker-compose.yml down
 
 Named volumes retain the local data. Adding `--volumes` deletes database, Redis,
 metrics, and Grafana data; use that only when intentionally resetting the stack.
+
+See [security checks](security.md) for Compose validation, security scans and Hypothesis profiles.

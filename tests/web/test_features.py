@@ -3,7 +3,9 @@
 import importlib.util
 import io
 import json
+import shutil
 import stat
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -11,22 +13,57 @@ from pathlib import Path
 import pytest
 from cookiecutter.main import cookiecutter
 
-from .test_web import ROOT, workflow
+from .test_web import ROOT, run_just, workflow
 from .test_web import project as project
 
 
+@pytest.mark.parametrize("https", ["no", "yes"])
 @pytest.mark.parametrize("previews", ["no", "yes"])
-def test_option_combinations(tmp_path, cookiecutter_config, previews):
+def test_option_combinations(tmp_path, cookiecutter_config, https, previews):
+    context = {"https": https, "pr_previews": previews}
     root = Path(
         cookiecutter(
             str(ROOT),
             directory="src/web",
             no_input=True,
             output_dir=str(tmp_path),
-            extra_context={"pr_previews": previews},
+            extra_context=context,
         )
     )
+    assert list((root / "services").iterdir()) == [root / "services/.gitkeep"]
+    options = json.loads((ROOT / "src/web/cookiecutter.json").read_text())
+    assert "starter" not in options and "starter_name" not in options
+    assert (root / "infra/docker-compose.https.yml").exists() == (https == "yes")
     assert (root / ".github/workflows/publish-previews.yml").exists() == (previews == "yes")
+    if shutil.which("docker"):
+        result = run_just(root, "test", "integration")
+        assert result.returncode == 0, result.stderr
+        if https == "yes":
+            compose = subprocess.run(
+                [
+                    "docker",
+                    "compose",
+                    "--env-file",
+                    ".env.example",
+                    "-f",
+                    "infra/docker-compose.yml",
+                    "-f",
+                    "infra/docker-compose.dev.yml",
+                    "-f",
+                    "infra/docker-compose.https.yml",
+                    "config",
+                    "--format",
+                    "json",
+                ],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            services = json.loads(compose.stdout)["services"]
+            assert all(
+                not service.get("ports") for name, service in services.items() if name != "nginx"
+            )
     if previews == "yes":
         assert "deploy" not in workflow(root, "ci")["jobs"]
         publish = workflow(root, "publish-previews")
@@ -190,6 +227,31 @@ def test_preview_assembly_preserves_default_and_only_publishes_current_local_pr(
     assert ("preview=pr/7/" in output.read_text()) == (event_kind == "pull_request")
     if event_kind == "fork":
         assert calls == [(1, "hosted-site")]
+
+
+@pytest.mark.parametrize("profile,examples", [("local", 50), ("ci", 100), ("fuzz", 1000)])
+def test_hypothesis_profile_is_loaded_by_shared_hooks(project, profile, examples):
+    import os
+    import sys
+
+    result = subprocess.run(
+        [
+            str(Path(sys.prefix) / "bin/uv"),
+            "run",
+            "--project",
+            str(ROOT),
+            "--no-sync",
+            "python",
+            "-c",
+            "import runpy; runpy.run_path('conftest.py'); from hypothesis import settings; print(settings.default.max_examples)",
+        ],
+        cwd=project,
+        env={**os.environ, "HYPOTHESIS_PROFILE": profile},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == str(examples)
 
 
 def test_previous_attempt_artifacts_cannot_be_presented_as_current_reports(

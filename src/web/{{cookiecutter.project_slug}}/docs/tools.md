@@ -84,6 +84,8 @@ for the included sync fixtures' recording and Allure integration.
 
 See [CI reports](ci-reports.md) for report paths, publication, and history.
 
+See [security checks](security.md) for Compose validation, security scans and Hypothesis profiles.
+
 ## Repository scripts
 
 | Directory | Purpose |
@@ -93,4 +95,5 @@ See [CI reports](ci-reports.md) for report paths, publication, and history.
 | `scripts/reports/` | Build reports, read CI artifacts, summarize results, and publish previews. |
 
 Run modules through `uv run --group dev python -m scripts.<group>.<module>`
-or the corresponding `just` recipe. Test/check orchestration lives in `justfile`.
+or the corresponding `just` recipe. Test/check orchestration lives in `justfile`;
+Compose validation lives in `tests/infra/`.

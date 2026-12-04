@@ -1,10 +1,14 @@
-"""Remove disabled preview publishing and render the workspace README."""
+"""Remove disabled infrastructure examples and render the workspace README."""
 
 import runpy
+import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
+if {{ cookiecutter.https | tojson }} != "yes":
+    shutil.rmtree(ROOT / "infra/nginx")
+    (ROOT / "infra/docker-compose.https.yml").unlink()
 if {{ cookiecutter.pr_previews | tojson }} != "yes":
     (ROOT / ".github/workflows/publish-previews.yml").unlink()
     (ROOT / "scripts/reports/publish.py").unlink()

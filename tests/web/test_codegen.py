@@ -232,9 +232,9 @@ def test_testpaths_discover_new_members_without_scanning_sources_or_regenerating
     assert manifest.read_bytes() == before
     result = run_just(project, "test")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert result.stdout.count("1 passed") == 3
+    assert result.stdout.count("1 passed") == 2
     shutil.rmtree(project / "libs/common")
     result = run_just(project, "test")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert result.stdout.count("1 passed") == 2
+    assert result.stdout.count("1 passed") == 1
     assert manifest.read_bytes() == before

@@ -13,3 +13,4 @@ site
 .env
 .env.*
 !.env.example
+infra/nginx/certs
