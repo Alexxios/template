@@ -65,7 +65,7 @@ report directory. `scripts/reports/build.py` only summarizes those outputs; it n
 runs checks nor partitions workspace-wide results. Missing results/tool errors
 show unavailable, empty suites show no tests, and skipped suites show skipped.
 Reports are published after failing checks when report generation succeeds;
-the checks keep their failure status. PRs retain artifacts without publishing.
+the checks keep their failure status. PRs retain artifacts and receive a result summary; hosted previews are optional.
 
 ## Browser failure videos
 
@@ -175,6 +175,43 @@ file. It then saves the histories using a unique run/attempt key. Failed test
 runs still enter history. Default-branch workflows are serialized to avoid
 competing history updates. Cache eviction starts new history.
 
-PRs build Allure reports without restoring or saving history. Each scope's
+PRs restore history from their base branch (`github.base_ref`) but never save it back. Each scope's
 artifact is uploaded even if its checks fail; the reporting job collects them
 into `check-reports` and, on the default branch, the Pages artifact.
+
+
+## PR summaries and optional hosted previews
+
+The unprivileged reporting job writes its existing per-scope summaries to the job
+summary. A separate `workflow_run` workflow posts a PR comment after a run, including
+failed tests when their reports exist. It reads only JSON from that exact run's
+artifact created during that run attempt (never an earlier retry artifact) and
+executes only default-branch scripts with stdlib; it never checks out
+or installs PR code. Closed PRs and superseded heads are ignored. Reruns have their
+own summary, and retrying the same run/attempt does not duplicate its comment.
+Raw scope and combined report artifacts are retained for 14 days.
+No Allure action or version ban is added: the existing pinned Allure CLI builder
+continues to own report generation.
+
+Set `pr_previews=yes` at generation to enable hosted previews for same-repository
+PRs. Fork PRs retain their artifacts and summaries, but their HTML is never hosted.
+The trusted publisher consumes report files as data, rejects archive traversal and
+links, and never executes them. Generated HTML is active content: use this option
+only for collaborators whose report content you trust on the Pages origin.
+
+One concurrency group serializes **all** Pages deployments. The default-branch
+workflow supplies a site artifact; the publisher merges it with recent previews.
+It restores the previous successfully deployed snapshot from an Actions artifact,
+with 7-day retention refreshed by its daily cleanup. If that artifact expires or
+is deleted, the next publication starts a new snapshot; run default-branch CI to
+restore documentation. Previews are capped at 20, expire after 14 days, and closed
+PR directories are removed on close, daily cleanup, or any publication. A close
+trigger uses default-branch code, never the closing PR's checkout.
+
+The publisher takes the actual URL returned by `actions/deploy-pages`, including
+custom domains, and posts a preview link only after deployment succeeds and only
+if that PR head is still current. No repository URL is hardcoded. Snapshot storage
+and comments require Actions read / PR write permissions; deployment requires
+Pages write and OIDC. There is no contents write permission in the publisher.
+Configure the `github-pages` environment to permit this default-branch publisher.
+The one-time badge setup waits for successful publication of default-branch reports.

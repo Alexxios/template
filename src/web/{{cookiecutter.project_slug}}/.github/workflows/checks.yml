@@ -122,6 +122,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: report-${{ matrix.id }}
+          retention-days: 14
           path: reports/
           if-no-files-found: warn
 
@@ -156,23 +157,20 @@ jobs:
           path: reports/
       - name: Restore Allure history
         id: history
-        if: ${{ inputs.publish }}
         uses: actions/cache/restore@v6
         with:
           path: .allure-history/
-          key: allure-history-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: allure-history-${{ github.ref_name }}-
+          key: allure-history-${{ github.base_ref || github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: allure-history-${{ github.base_ref || github.ref_name }}-
       - name: Build each scope's Allure report
         run: |
           while IFS= read -r member; do
             output="reports/$member"
             mkdir -p "$output/allure-results"
             args=()
-            if [ "$PUBLISH" = true ]; then
-              history=".allure-history/$member.jsonl"
-              mkdir -p "$(dirname "$history")"
-              args+=(--history-path "$history")
-            fi
+            history=".allure-history/$member.jsonl"
+            mkdir -p "$(dirname "$history")"
+            args+=(--history-path "$history")
             .github/node_modules/.bin/allure awesome "$output/allure-results" \
               --single-file --output "$output/allure" "${args[@]}"
             if [ "$PUBLISH" = true ]; then cp "$history" "$output/history.jsonl"; fi
@@ -188,11 +186,14 @@ jobs:
           key: ${{ steps.history.outputs.cache-primary-key }}
       - name: Build report pages and badges
         run: just reports
+      - name: Summarize available results (including failed tests)
+        run: uv run --no-project python -m scripts.reports.summary reports >> "$GITHUB_STEP_SUMMARY"
       - name: Retain combined reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: check-reports
+          retention-days: 14
           path: reports/
           if-no-files-found: warn
       - uses: actions/download-artifact@v8
@@ -205,7 +206,14 @@ jobs:
         run: |
           mkdir -p site/reports
           cp -R reports/. site/reports/
-      - name: Upload Pages artifact
+{% endraw %}{% if cookiecutter.pr_previews == 'yes' %}{% raw %}      - name: Retain default branch site for the serialized publisher
+        if: ${{ inputs.publish }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-bundle
+          path: site/
+          retention-days: 7
+{% endraw %}{% endif %}{% raw %}      - name: Upload Pages artifact
         id: pages
         if: ${{ inputs.publish }}
         uses: actions/upload-pages-artifact@v5

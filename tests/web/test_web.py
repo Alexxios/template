@@ -227,11 +227,12 @@ def test_ci_uses_independent_member_jobs_and_shared_checks(project):
     assert "deploy" not in pr["jobs"]
 
 
-def test_history_and_publication_are_only_enabled_on_default_branch(project):
+def test_pr_restores_base_history_but_only_default_branch_saves(project):
     steps = workflow(project, "checks")["jobs"]["reports"]["steps"]
     restore = next(step for step in steps if step.get("id") == "history")
     assert restore["with"]["path"] == ".allure-history/"
-    assert restore["if"] == "${{ inputs.publish }}"
+    assert "if" not in restore
+    assert "github.base_ref || github.ref_name" in restore["with"]["restore-keys"]
     for key in ("github.ref_name", "github.run_id", "github.run_attempt"):
         assert key in restore["with"]["key"]
     for step in steps:

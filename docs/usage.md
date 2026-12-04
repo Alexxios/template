@@ -280,3 +280,6 @@ uv run python -m scripts.build_pages --artifacts-dir /tmp/template-artifacts
 GitHub is the primary repository for development and pull requests. Sourcecraft
 CI configuration and its integration workflow are retained; any Sourcecraft
 mirror should follow GitHub.
+
+The web template accepts `pr_previews=no|yes` (default: `no`) for hosted PR
+report previews. See the generated `docs/ci-reports.md`.

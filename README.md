@@ -503,3 +503,6 @@ parse the YAML before Cookiecutter renders it.
 Merge these configurations into each GitHub repository's default branch to
 activate updates. Merge dependency PRs on GitHub. If maintaining a Sourcecraft
 mirror, sync it from GitHub afterwards.
+
+The web template accepts `pr_previews=no|yes` (default: `no`) for hosted PR
+report previews. See the generated `docs/ci-reports.md`.

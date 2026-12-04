@@ -8,5 +8,6 @@
   "python_version": "3.14",
   "python_min_version": "3.14",
   "license": ["MIT", "Apache-2.0", "BSD-3-Clause", "Proprietary"],
+  "pr_previews": ["no", "yes"],
   "_copy_without_render": ["templates/team/*"]
 }

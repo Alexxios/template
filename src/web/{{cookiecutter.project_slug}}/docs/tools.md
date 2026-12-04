@@ -90,7 +90,7 @@ See [CI reports](ci-reports.md) for report paths, publication, and history.
 | --- | --- |
 | `scripts/codegen/` | Render README and TEAM, fetch team contributions, and bind README badges. |
 | `scripts/scaffold/` | Create workspace services and libraries. |
-| `scripts/reports/` | Build report pages and badges. |
+| `scripts/reports/` | Build reports, read CI artifacts, summarize results, and publish previews. |
 
 Run modules through `uv run --group dev python -m scripts.<group>.<module>`
 or the corresponding `just` recipe. Test/check orchestration lives in `justfile`.
