@@ -2,7 +2,6 @@
 
 import json
 import os
-import shlex
 import subprocess
 import sys
 import tomllib
@@ -46,8 +45,9 @@ def run_just(project, recipe, *args, env=None):
         cwd=project.parent,
         env={
             **os.environ,
-            "PYTHON": shlex.quote(sys.executable),
-            "SCOPE_PYTHON": shlex.quote(sys.executable),
+            "UV": str(Path(sys.prefix) / "bin/uv"),
+            "UV_NO_SYNC": "1",
+            "UV_PROJECT_ENVIRONMENT": sys.prefix,
             "PYTHONPATH": os.pathsep.join(sources),
             **(env or {}),
         },
@@ -67,11 +67,26 @@ def test_workspace_starts_empty_with_tooling_and_infrastructure(project):
     for filename in ("LICENSE", ".pre-commit-config.yaml", "mkdocs.yml", "justfile"):
         assert (project / filename).is_file()
     assert not (project / "Makefile").exists()
+    assert {path.name for path in (project / "scripts").glob("*.py")} == {"__init__.py"}
+    assert {
+        path.name
+        for path in (project / "scripts").iterdir()
+        if path.is_dir() and path.name != "__pycache__"
+    } == {"codegen", "scaffold", "reports"}
+    assert not (project / ".github/workflows/security-zap.yml").exists()
     metadata = tomllib.loads((project / "pyproject.toml").read_text())
     assert not metadata["tool"]["uv"]["package"]
     assert metadata["tool"]["uv"]["workspace"]["members"] == ["services/*", "libs/*"]
     assert "build-system" not in metadata
-    for filename in ("check_workspace.py", "new_lib.py", "new_service.py"):
+    for filename in (
+        "check_workspace.py",
+        "new_lib.py",
+        "new_service.py",
+        "run_checks.py",
+        "check_infra.py",
+        "security_static.py",
+        "security_zap.py",
+    ):
         assert not (project / "scripts" / filename).exists()
     infra = project / "infra"
     compose = yaml.safe_load((infra / "docker-compose.yml").read_text())
@@ -238,7 +253,7 @@ def test_bootstrap_pr_waits_for_publication_and_includes_templates_and_cleanup(p
     assert '.conclusion == "success"' in steps[0]["run"]
     bind = next(step for step in steps if step.get("id") == "bind")
     assert 'gh api "repos/$GITHUB_REPOSITORY/pages"' in bind["run"]
-    assert "rm .github/workflows/bootstrap-badges.yml scripts/bind_badges.py" in bind["run"]
+    assert "rm .github/workflows/bootstrap-badges.yml scripts/codegen/bind_badges.py" in bind["run"]
     pr = steps[-1]
     assert pr["with"]["branch"] == "automation/bootstrap-badges"
     assert pr["with"]["token"] == "${{ github.token }}"
@@ -252,7 +267,7 @@ def test_bootstrap_pr_waits_for_publication_and_includes_templates_and_cleanup(p
         "templates/service/*/README.md",
         "templates/lib/*/README.md",
         "templates/readme/header.md.jinja",
-        "scripts/bind_badges.py",
+        "scripts/codegen/bind_badges.py",
         ".github/workflows/bootstrap-badges.yml",
     }
     assert "steps.bind.outcome == 'success'" in pr["if"]
@@ -287,9 +302,12 @@ def test_dependabot_covers_the_workspace_and_new_services(project):
 
 
 def test_report_template_sources_are_not_ignored_by_git(project):
-    for name in ("index.html.jinja", "member.html.jinja"):
-        template = project / "templates/reports" / name
-        assert template.is_file()
-        source = ROOT / "src/web/{{cookiecutter.project_slug}}/templates/reports" / name
+    for path in (
+        "templates/reports/index.html.jinja",
+        "templates/reports/member.html.jinja",
+        "scripts/reports/build.py",
+    ):
+        assert (project / path).is_file()
+        source = ROOT / "src/web/{{cookiecutter.project_slug}}" / path
         result = subprocess.run(["git", "check-ignore", "--quiet", str(source)], cwd=ROOT)
         assert result.returncode == 1

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -19,7 +18,12 @@ def scaffold(project: Path) -> None:
         subprocess.run(
             [str(Path(sys.prefix) / "bin/just"), f"new-{kind}", name],
             cwd=project,
-            env={**os.environ, "PYTHON": shlex.quote(sys.executable)},
+            env={
+                **os.environ,
+                "UV": str(Path(sys.prefix) / "bin/uv"),
+                "UV_NO_SYNC": "1",
+                "UV_PROJECT_ENVIRONMENT": sys.prefix,
+            },
             check=True,
         )
 

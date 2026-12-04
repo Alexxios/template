@@ -1,129 +1,205 @@
 {% raw -%}
-uv := env("UV", "uv")
-python := env("PYTHON", quote(uv) + " run --group dev python")
-scope_python := env("SCOPE_PYTHON", quote(uv) + ' run --exact $package_option --group dev python')
-just := quote(just_executable()) + " --justfile " + quote(justfile())
+set script-interpreter := ["uv", "run", "--no-project", "python"]
+export UV_EXECUTABLE := env("UV_EXECUTABLE", env("UV", "uv"))
+export JUST := just_executable()
+export JUSTFILE := justfile()
+python := quote(UV_EXECUTABLE) + " run --group dev python"
 
 # List available commands.
 help:
-    @{{ just }} --list
+    @{{ quote(JUST) }} --list
 
 # Install shared development/documentation tools.
+[script]
 bootstrap:
-    @test -f .env || cp .env.example .env
-    {{ quote(uv) }} sync --group dev --group docs
+    import os
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    if not Path(".env").exists():
+        shutil.copyfile(".env.example", ".env")
+    subprocess.run(
+        [os.environ["UV_EXECUTABLE"], "sync", "--group", "dev", "--group", "docs"], check=True
+    )
 
 # Create a service, with an optional description.
 new-service $name $description="":
-    {{ python }} scripts/new_workspace_member.py service "$name" --description "$description"
+    {{ python }} -m scripts.scaffold.new_member service "$name" --description "$description"
 
 # Create a library, with an optional description.
 new-lib $name $description="":
-    {{ python }} scripts/new_workspace_member.py lib "$name" --description "$description"
+    {{ python }} -m scripts.scaffold.new_member lib "$name" --description "$description"
 
 # Test one member or integration; omit scope to test everything separately.
+[script]
 test $scope="": (_validate scope)
-    #!/usr/bin/env bash
-    set -eu
-    if [[ -z "$scope" ]]; then exec {{ just }} _all test; fi
-    root="$PWD"
-    report_dir="$root/reports/$scope"
-    mkdir -p "$report_dir"
-    rm -rf "$report_dir/coverage" "$report_dir/allure-results" "$report_dir/playwright"
-    rm -f "$report_dir/"{junit.xml,coverage.json,coverage.xml,.coverage,test.exit}
-    package_option=""
-    if [[ "$scope" == integration ]]; then
-        package_option="--all-packages"
-    else
-        cd "$scope"
-    fi
-    export UV_PROJECT_ENVIRONMENT="$root/.venvs/$scope"
-    status=0
-    {{ scope_python }} -m pytest tests || status=$?
-    printf '%s\n' "$status" > "$report_dir/test.exit"
-    if [[ "$scope" == integration && "$status" == 5 ]]; then exit 0; fi
-    exit "$status"
+    import os
+    import shutil
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    scope = os.environ["scope"]
+    if not scope:
+        sys.exit(
+            subprocess.run(
+                [os.environ["JUST"], "--justfile", os.environ["JUSTFILE"], "_all", "test"]
+            ).returncode
+        )
+    root = Path.cwd()
+    report = root / "reports" / scope
+    report.mkdir(parents=True, exist_ok=True)
+    for name in ("coverage", "allure-results", "playwright"):
+        shutil.rmtree(report / name, ignore_errors=True)
+    for name in ("junit.xml", "coverage.json", "coverage.xml", ".coverage", "test.exit"):
+        (report / name).unlink(missing_ok=True)
+    env = dict(os.environ)
+    env.setdefault("UV_PROJECT_ENVIRONMENT", str(root / ".venvs" / scope))
+    package = ["--all-packages"] if scope == "integration" else []
+    status = subprocess.run(
+        [
+            env["UV_EXECUTABLE"],
+            "run",
+            "--exact",
+            *package,
+            "--group",
+            "dev",
+            "python",
+            "-m",
+            "pytest",
+            "tests",
+        ],
+        cwd=root if scope == "integration" else root / scope,
+        env=env,
+    ).returncode
+    (report / "test.exit").write_text(f"{status}\n")
+    sys.exit(0 if scope == "integration" and status == 5 else status)
 
 # Lint one member or integration; omit scope to lint everything separately.
+[script]
 lint $scope="": (_validate scope)
-    #!/usr/bin/env bash
-    set -eu
-    if [[ -z "$scope" ]]; then exec {{ just }} _all lint; fi
-    report_dir="$PWD/reports/$scope"
-    paths=("$scope")
-    if [[ "$scope" == integration ]]; then paths=(conftest.py scripts tests); fi
-    mkdir -p "$report_dir"
-    rm -f "$report_dir/"{ruff.json,ruff-format.json,lint.exit,format.exit}
-    status=0
-    {{ python }} -m ruff check "${paths[@]}" --output-format=json --output-file="$report_dir/ruff.json" || status=$?
-    printf '%s\n' "$status" > "$report_dir/lint.exit"
-    format_status=0
-    {{ python }} -m ruff format --check "${paths[@]}" --output-format=json > "$report_dir/ruff-format.json" || format_status=$?
-    printf '%s\n' "$format_status" > "$report_dir/format.exit"
-    cat "$report_dir/ruff.json" "$report_dir/ruff-format.json" || true
-    test "$status" = 0 && test "$format_status" = 0
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
 
-# Run lint and tests for a scope, or all checks including codegen and docs.
+    scope = os.environ["scope"]
+    if not scope:
+        sys.exit(
+            subprocess.run(
+                [os.environ["JUST"], "--justfile", os.environ["JUSTFILE"], "_all", "lint"]
+            ).returncode
+        )
+    report = Path("reports") / scope
+    report.mkdir(parents=True, exist_ok=True)
+    for name in ("ruff.json", "ruff-format.json", "lint.exit", "format.exit"):
+        (report / name).unlink(missing_ok=True)
+    paths = ["conftest.py", "scripts", "tests"] if scope == "integration" else [scope]
+    ruff = [os.environ["UV_EXECUTABLE"], "run", "--group", "dev", "python", "-m", "ruff"]
+    status = subprocess.run(
+        [*ruff, "check", *paths, "--output-format=json", f"--output-file={report / 'ruff.json'}"]
+    ).returncode
+    (report / "lint.exit").write_text(f"{status}\n")
+    with (report / "ruff-format.json").open("w") as output:
+        formatted = subprocess.run(
+            [*ruff, "format", "--check", *paths, "--output-format=json"], stdout=output
+        ).returncode
+    (report / "format.exit").write_text(f"{formatted}\n")
+    for name in ("ruff.json", "ruff-format.json"):
+        if (report / name).exists():
+            print((report / name).read_text())
+    sys.exit(bool(status or formatted))
+
+# Run scoped lint/tests, or all checks including generated files and docs.
+[script]
 check $scope="": (_validate scope)
-    #!/usr/bin/env bash
-    set -eu
-    status=0
-    if [[ -z "$scope" ]]; then
-        {{ just }} check-generated || status=1
-        {{ just }} docs || status=1
-    fi
-    {{ just }} lint "$scope" || status=1
-    {{ just }} test "$scope" || status=1
-    exit "$status"
+    import os
+    import subprocess
+    import sys
+
+    scope = os.environ["scope"]
+    recipes = [] if scope else [["check-generated"], ["docs"]]
+    recipes += [["lint", scope], ["test", scope]]
+    statuses = [
+        subprocess.run([os.environ["JUST"], "--justfile", os.environ["JUSTFILE"], *recipe]).returncode
+        for recipe in recipes
+    ]
+    sys.exit(any(statuses))
 
 # Format one member or integration; omit scope to format all code.
+[script]
 format $scope="": (_validate scope)
-    #!/usr/bin/env bash
-    set -eu
-    paths=("${scope:-.}")
-    if [[ "$scope" == integration ]]; then paths=(conftest.py scripts tests); fi
-    {{ python }} -m ruff format "${paths[@]}"
+    import os
+    import subprocess
+
+    scope = os.environ["scope"]
+    paths = ["conftest.py", "scripts", "tests"] if scope == "integration" else [scope or "."]
+    subprocess.run(
+        [
+            os.environ["UV_EXECUTABLE"],
+            "run",
+            "--group",
+            "dev",
+            "python",
+            "-m",
+            "ruff",
+            "format",
+            *paths,
+        ],
+        check=True,
+    )
 
 # Build documentation.
 docs:
-    {{ quote(uv) }} run --group docs mkdocs build --strict
+    {{ quote(UV_EXECUTABLE) }} run --group docs mkdocs build --strict
 
 # Serve documentation locally.
 serve:
-    {{ quote(uv) }} run --group docs mkdocs serve
+    {{ quote(UV_EXECUTABLE) }} run --group docs mkdocs serve
 
 # Render the workspace README.
 codegen:
-    {{ python }} scripts/codegen.py
+    {{ python }} -m scripts.codegen.render
 
 # Check the generated README without writing.
 check-generated:
-    {{ python }} scripts/codegen.py --check
+    {{ python }} -m scripts.codegen.render --check
 
 # Build report pages and badges from existing results.
 reports:
-    {{ python }} scripts/build_reports.py
+    {{ python }} -m scripts.reports.build
 
-# Validate before touching any report paths, even when Python tools cannot start.
+# Reject invalid paths before touching reports or starting project tooling.
+[script]
 _validate $scope:
-    #!/usr/bin/env bash
-    set -eu
-    if [[ -z "$scope" || "$scope" == integration ]]; then exit 0; fi
-    for manifest in services/*/pyproject.toml libs/*/pyproject.toml; do
-        if [[ -f "$manifest" && "${manifest%/pyproject.toml}" == "$scope" ]]; then exit 0; fi
-    done
-    printf 'Unknown scope: %s. Use services/<name>, libs/<name>, or integration.\n' "$scope" >&2
-    exit 1
+    import os
+    from pathlib import Path
+
+    scope = os.environ["scope"]
+    members = {
+        str(p.parent) for group in ("services", "libs") for p in Path(group).glob("*/pyproject.toml")
+    }
+    if scope and scope != "integration" and scope not in members:
+        raise SystemExit(f"Unknown scope: {scope}. Use services/<name>, libs/<name>, or integration.")
 
 # Run every scope even after a failure.
+[script]
 _all $command:
-    #!/usr/bin/env bash
-    set -eu
-    status=0
-    for manifest in services/*/pyproject.toml libs/*/pyproject.toml; do
-        [[ -f "$manifest" ]] || continue
-        {{ just }} "$command" "${manifest%/pyproject.toml}" || status=1
-    done
-    {{ just }} "$command" integration || status=1
-    exit "$status"
-{% endraw -%}
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    scopes = sorted(
+        str(p.parent) for group in ("services", "libs") for p in Path(group).glob("*/pyproject.toml")
+    ) + ["integration"]
+    statuses = [
+        subprocess.run(
+            [os.environ["JUST"], "--justfile", os.environ["JUSTFILE"], os.environ["command"], scope]
+        ).returncode
+        for scope in scopes
+    ]
+    sys.exit(any(statuses))
+
+{% endraw %}

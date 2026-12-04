@@ -1,9 +1,9 @@
 """Render the initial workspace README."""
 
-import subprocess
+import runpy
 import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-
-subprocess.run([sys.executable, str(ROOT / "scripts/codegen.py")], cwd=ROOT, check=True)
+sys.path.insert(0, str(ROOT))
+runpy.run_module("scripts.codegen.render", run_name="__main__")

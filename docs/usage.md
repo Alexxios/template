@@ -60,7 +60,7 @@ The web template supports GitHub Actions only and asks for no repository or URL.
 Badges start as **not published**. After enabling GitHub Actions as the Pages
 source, the one-time setup workflow opens a PR binding README links to the actual
 Pages URL. That PR also binds the service, library, and workspace README templates
-and deletes both its workflow and `scripts/bind_badges.py`. Future members render
+and deletes both its workflow and `scripts/codegen/bind_badges.py`. Future members render
 links directly from the templates. It uses the built-in `GITHUB_TOKEN`; enable
 **Allow GitHub Actions to create and approve pull requests** under
 Settings → Actions → General.
@@ -251,7 +251,7 @@ To build the same combined site locally with GitHub CLI authentication:
 ```bash
 make bootstrap
 uv run python -m scripts.build_pages --repository Alexxios/template --branch main
-python -m http.server --directory site 8000
+uv run python -m http.server --directory site 8000
 ```
 
 For an offline preview, unpack retained `generated-<template>-ci` artifacts into

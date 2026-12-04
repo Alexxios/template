@@ -110,7 +110,7 @@ initially contain neutral **not published** Shields badges.
 4. If the PR's checks await approval, select **Approve workflows to run**. Review
    and merge the PR. It binds badge links in existing member READMEs and in the
    service, library, and workspace README templates, then regenerates the workspace
-   README. It deletes both its workflow and `scripts/bind_badges.py` in that PR.
+   README. It deletes both its workflow and `scripts/codegen/bind_badges.py` in that PR.
 
 The setup uses the built-in `GITHUB_TOKEN` with `contents: write` and
 `pull-requests: write`; no custom token or secret is required. The workflow file

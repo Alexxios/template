@@ -1,8 +1,6 @@
 """Build member reports from real, deliberately different Ruff and pytest results."""
 
 import json
-import subprocess
-import sys
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -14,13 +12,7 @@ from .test_web import project as project
 def build_reports(project, *, lint=True):
     if lint:
         run_just(project, "lint")
-    result = subprocess.run(
-        [sys.executable, str(project / "scripts/build_reports.py")],
-        cwd=project.parent,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = run_just(project, "reports")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -134,7 +126,7 @@ def test_tool_startup_failure_cannot_reuse_old_lint_results(project):
     assert generate(project, "lib", "common").returncode == 0
     build_reports(project)
     assert member_report(project, "libs/common")["badges"]["lint"]["message"] == "passing"
-    result = run_just(project, "lint", "libs/common", env={"PYTHON": "false"})
+    result = run_just(project, "lint", "libs/common", env={"UV": "false"})
     assert result.returncode != 0
     build_reports(project, lint=False)
     assert member_report(project, "libs/common")["badges"]["lint"]["message"] == "unavailable"

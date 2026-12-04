@@ -80,9 +80,11 @@ def test_service_template_can_override_kubernetes_name_and_preserves_existing_ma
     context = json.loads(template.read_text())
     context["kubernetes_name"] = "custom-api"
     template.write_text(json.dumps(context))
-    result = generate(project, "service", "api_")
+    # A valid distribution name that needs an explicit, shorter Kubernetes name.
+    name = "a" * 64
+    result = generate(project, "service", name)
     assert result.returncode == 0, result.stdout + result.stderr
-    directory = project / "services/api_/k8s"
+    directory = project / f"services/{name}/k8s"
     for filename in ("deployment.yaml", "service.yaml"):
         assert (
             yaml.safe_load((directory / filename).read_text())["metadata"]["name"] == "custom-api"

@@ -31,9 +31,7 @@ coverage.xml
 .allure/
 allure-results/
 allure-report/
-reports/
-!templates/reports/
-!templates/reports/**
+/reports/
 prof/
 
 # Tox

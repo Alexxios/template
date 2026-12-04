@@ -147,7 +147,7 @@ most 63 characters, ending in a letter or digit. Override `kubernetes_name` in
 the nested service template when needed.
 `templates/service/` and `templates/lib/` independently control future scaffolds.
 Pass a second argument, such as `just new-service api "API service"`, for a custom
-description. Creation uses the shared `scripts/new_workspace_member.py` helper
+description. Creation uses the shared `scripts/scaffold/new_member.py` helper
 and refuses duplicate names.
 Each member README gets direct Shields lint, test, and coverage links from its
 Cookiecutter template and remains editable. Creation regenerates the entire
@@ -165,7 +165,7 @@ The web template supports GitHub Actions only and asks for no repository or URL.
 Badges start as **not published**. After enabling GitHub Actions as the Pages
 source, the one-time setup workflow opens a PR binding README links to the actual
 Pages URL. That PR also binds the service, library, and workspace README templates
-and deletes both its workflow and `scripts/bind_badges.py`. Future members render
+and deletes both its workflow and `scripts/codegen/bind_badges.py`. Future members render
 links directly from the templates. It uses the built-in `GITHUB_TOKEN`; enable
 **Allow GitHub Actions to create and approve pull requests** under
 Settings → Actions → General.

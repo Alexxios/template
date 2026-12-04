@@ -141,7 +141,7 @@ def test_tool_failure_clears_old_videos_without_touching_other_scopes(project):
         path.parent.mkdir(parents=True)
         path.write_bytes(b"old video")
         videos.append(path)
-    result = run_just(project, "test", "services/frontend", env={"SCOPE_PYTHON": "false"})
+    result = run_just(project, "test", "services/frontend", env={"UV": "false"})
     assert result.returncode != 0
     assert not videos[0].exists()
     assert videos[1].read_bytes() == b"old video"

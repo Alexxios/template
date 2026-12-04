@@ -38,6 +38,7 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-python@v7
         if: ${{ steps.publication.outputs.ready == 'true' && hashFiles('.github/workflows/bootstrap-badges.yml') != '' }}
         with:
@@ -48,12 +49,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -m pip install uv rust-just
+          uv tool install rust-just
           just bootstrap
           pages_url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
-          uv run --group dev python scripts/bind_badges.py --pages-url "$pages_url"
+          uv run --group dev python -m scripts.codegen.bind_badges --pages-url "$pages_url"
           just check-generated
-          rm .github/workflows/bootstrap-badges.yml scripts/bind_badges.py
+          rm .github/workflows/bootstrap-badges.yml scripts/codegen/bind_badges.py
       - name: Open or update the setup PR
         if: ${{ steps.bind.outcome == 'success' }}
         uses: peter-evans/create-pull-request@v8
@@ -76,6 +77,6 @@ jobs:
             templates/service/*/README.md
             templates/lib/*/README.md
             templates/readme/header.md.jinja
-            scripts/bind_badges.py
+            scripts/codegen/bind_badges.py
             .github/workflows/bootstrap-badges.yml
 {% endraw %}

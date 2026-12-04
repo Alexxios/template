@@ -83,3 +83,14 @@ for the included sync fixtures' recording and Allure integration.
 | Pants | Infer member dependencies and select affected CI targets. | Launcher installed separately; configured by `pants.toml` and member `BUILD` files. |
 
 See [CI reports](ci-reports.md) for report paths, publication, and history.
+
+## Repository scripts
+
+| Directory | Purpose |
+| --- | --- |
+| `scripts/codegen/` | Render README and bind README badges. |
+| `scripts/scaffold/` | Create workspace services and libraries. |
+| `scripts/reports/` | Build report pages and badges. |
+
+Run modules through `uv run --group dev python -m scripts.<group>.<module>`
+or the corresponding `just` recipe. Test/check orchestration lives in `justfile`.

@@ -77,6 +77,13 @@ def test_format_scope_only_changes_selected_member(project):
     assert (project / "libs/other/src/other/example.py").read_text() == "value=1\n"
 
 
+def test_integration_lint_includes_scripts_in_reports_subdirectory(project):
+    (project / "scripts/reports/broken.py").write_text("import os\n")
+    result = run_just(project, "lint", "integration")
+    assert result.returncode != 0
+    assert "F401" in result.stdout and "scripts/reports/broken.py" in result.stdout
+
+
 @pytest.mark.parametrize("recipe", ["test", "lint", "check", "format"])
 @pytest.mark.parametrize("scope", ["libs/missing", "../outside"])
 def test_unknown_scope_does_not_run_checks(project, recipe, scope):

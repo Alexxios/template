@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from codegen import ROOT, members, sync
+from scripts.codegen.render import ROOT, members, sync
 
 
 def bind_readme(readme: Path, pages_url: str, member_path: str) -> None:
