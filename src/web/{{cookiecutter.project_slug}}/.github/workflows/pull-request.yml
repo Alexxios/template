@@ -11,4 +11,15 @@ jobs:
     uses: ./.github/workflows/checks.yml
     with:
       changed-since: ${{ github.event.pull_request.base.sha }}
+
+  required:
+    name: Repository checks
+    needs: checks
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all workspace checks to succeed
+        env:
+          RESULT: ${{ needs.checks.result }}
+        run: test "$RESULT" = success
 {% endraw %}

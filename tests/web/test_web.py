@@ -255,7 +255,10 @@ def test_bootstrap_pr_waits_for_publication_and_includes_templates_and_cleanup(p
     assert 'gh api "repos/$GITHUB_REPOSITORY/pages"' in bind["run"]
     assert "rm .github/workflows/bootstrap-badges.yml scripts/codegen/bind_badges.py" in bind["run"]
     pr = steps[-1]
-    assert pr["with"]["branch"] == "automation/bootstrap-badges"
+    assert (
+        pr["with"]["branch"]
+        == "docs/bootstrap-badges-${{ github.run_id }}-${{ github.run_attempt }}"
+    )
     assert pr["with"]["token"] == "${{ github.token }}"
     assert config["permissions"]["contents"] == "write"
     assert config["permissions"]["pull-requests"] == "write"

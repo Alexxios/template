@@ -67,7 +67,7 @@ If this is a Git checkout, enable its hooks:
 uv run pre-commit install
 ```
 
-For a newly generated directory, run `git init` first if you want version control
+For a newly generated directory, run `git init -b main` first if you want version control
 and hooks. Keep `.env` local and commit the shared `uv.lock` with dependency changes.
 
 ## 3. Start the local infrastructure
@@ -252,6 +252,11 @@ branch's documentation and reports. Follow [CI reports](ci-reports.md) when
 enabling GitHub Pages and binding the README badges.
 
 ## 8. Use the daily workflow
+
+Complete the [repository setup checklist](repository-setup.md) before team work.
+Follow the [Issue, branch, commit and review rules](repository-workflow.md):
+start from an Issue and a branch from `main`, and merge through a reviewed PR
+with successful checks. Keep responsibility and evidence in `TEAM.md` current.
 
 After pulling changes, run `just bootstrap` to refresh tools and dependencies.
 For each change:

@@ -118,6 +118,20 @@ starters live in `infra/`: PostgreSQL, Redis, Prometheus, and Grafana in Compose
 plus `k8s/` and `nginx/` placeholders. Databases include health checks and persistent
 storage. Grafana's Prometheus data source is provisioned automatically.
 
+The web template also includes TEAM.md, CONTRIBUTING.md, AGENTS.md, Issue/PR
+templates and repository setup, workflow, architecture, data, API and migration
+documentation. Follow the generated `docs/repository-setup.md` to grant mentor
+access, configure Git identity and protect `main` with one external approval and
+the **Repository checks** CI gate. These GitHub settings are applied by the owner.
+
+TEAM.md separates automatic merged-PR evidence from manually recorded work. Its
+additional-contribution column merges both without duplicates and filters out
+trivial files and work confined to the participant's own paths. An automation
+proposes TEAM changes through reviewed PRs; `just team-sync OWNER/REPO` also runs
+locally. See generated `docs/team-contributions.md` for formats and limits.
+Create a maintenance Issue and set the Actions variable
+`REPOSITORY_MAINTENANCE_ISSUE` to its number for TEAM and badge setup PRs.
+
 After generation:
 
 ```bash

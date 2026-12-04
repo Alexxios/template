@@ -18,6 +18,10 @@ package = false
 members = ["services/*", "libs/*"]
 exclude = ["services/.*", "libs/.*"]
 
+[tool.team_contributions]
+# Exact files or directory prefixes ending in /. Keep engineering work countable.
+ignored_paths = ["TEAM.md", "TEAMS.md", "templates/team/"]
+
 [tool.ruff]
 src = ["services/*/src", "libs/*/src"]
 line-length = 100

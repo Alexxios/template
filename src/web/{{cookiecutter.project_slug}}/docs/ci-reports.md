@@ -61,7 +61,7 @@ under the integration scope, along with the shared root `conftest.py`. Members
 run their own lint and formatting checks.
 
 Native Ruff, pytest, coverage, and Allure outputs go directly to each scope's
-report directory. `build_reports.py` only summarizes those outputs; it neither
+report directory. `scripts/reports/build.py` only summarizes those outputs; it neither
 runs checks nor partitions workspace-wide results. Missing results/tool errors
 show unavailable, empty suites show no tests, and skipped suites show skipped.
 Reports are published after failing checks when report generation succeeds;
@@ -103,11 +103,13 @@ initially contain neutral **not published** Shields badges.
 2. Under Settings → Actions → General → Workflow permissions, enable **Allow
    GitHub Actions to create and approve pull requests**. Organization policy must
    permit this setting.
-3. Push the project. After a successful Pages deployment, `bootstrap-badges.yml`
+3. Create a maintenance Issue and set the Actions repository variable
+   `REPOSITORY_MAINTENANCE_ISSUE` to its number; see [repository setup](repository-setup.md).
+4. Push the project. After a successful Pages deployment, `bootstrap-badges.yml`
    reads the actual Pages URL from GitHub (including custom domains) and opens
-   the `automation/bootstrap-badges` PR. If PR creation was disabled, enable it
+   a `docs/bootstrap-badges-<run>-<attempt>` PR. If PR creation was disabled, enable it
    and rerun the failed setup workflow from Actions.
-4. If the PR's checks await approval, select **Approve workflows to run**. Review
+5. If the PR's checks await approval, select **Approve workflows to run**. Review
    and merge the PR. It binds badge links in existing member READMEs and in the
    service, library, and workspace README templates, then regenerates the workspace
    README. It deletes both its workflow and `scripts/codegen/bind_badges.py` in that PR.
@@ -118,7 +120,10 @@ change is a deletion only. The PR does not create or modify workflow YAML.
 GitHub can require approval before running checks on token-created PRs; see
 [GitHub's workflow-triggering rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow).
 
-Reruns use the same PR branch. The workflow only responds to default-branch
+Reruns leave an existing open proposal unchanged to preserve its history during
+review. If it needs updating from `main`, use a merge commit; after closing it,
+rerunning may create a fresh proposal. Automated commits use the GitHub Actions
+bot identity. The workflow only responds to default-branch
 publication from this repository and checks that the deployment job succeeded,
 even when some member checks failed. It never uses PR artifacts or code.
 

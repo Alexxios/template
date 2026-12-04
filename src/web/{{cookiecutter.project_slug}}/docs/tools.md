@@ -74,7 +74,7 @@ for the included sync fixtures' recording and Allure integration.
 | --- | --- | --- |
 | uv | Manage dependencies, the shared lockfile, and isolated environments. | Install uv first; `just bootstrap` runs `uv sync`. Also declared in `dev`. |
 | Just | Run the workspace's development commands. | Install with `uv tool install rust-just`; run `just` to list recipes. |
-| Cookiecutter + Jinja2 | Scaffold services and libraries and render the workspace README. | `dev`; `just new-service`, `just new-lib`, `just codegen`. |
+| Cookiecutter + Jinja2 | Scaffold services/libraries and render README.md and TEAM.md. | `dev`; `just new-service`, `just new-lib`, `just codegen`, `just team-sync OWNER/REPO`. |
 | Ruff | Lint and format Python code. | `dev`; `just lint`, `just format`. |
 | pytest-cov + coverage.py | Measure line and branch coverage and produce HTML, JSON, and XML reports per scope. | `dev`; enabled by `just test`. |
 | allure-pytest | Record test results and attachments for Allure reports. | `dev`; enabled by `just test`. CI installs the Allure CLI separately to build reports. |
@@ -88,7 +88,7 @@ See [CI reports](ci-reports.md) for report paths, publication, and history.
 
 | Directory | Purpose |
 | --- | --- |
-| `scripts/codegen/` | Render README and bind README badges. |
+| `scripts/codegen/` | Render README and TEAM, fetch team contributions, and bind README badges. |
 | `scripts/scaffold/` | Create workspace services and libraries. |
 | `scripts/reports/` | Build report pages and badges. |
 

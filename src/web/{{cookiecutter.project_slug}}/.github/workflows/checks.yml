@@ -76,6 +76,8 @@ jobs:
           just bootstrap
       - name: Check generated files
         run: just check-generated
+      - name: Validate team table
+        run: just check-team
       - name: Build documentation
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: just docs

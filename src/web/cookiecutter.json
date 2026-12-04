@@ -7,5 +7,6 @@
   "version": "0.1.0",
   "python_version": "3.14",
   "python_min_version": "3.14",
-  "license": ["MIT", "Apache-2.0", "BSD-3-Clause", "Proprietary"]
+  "license": ["MIT", "Apache-2.0", "BSD-3-Clause", "Proprietary"],
+  "_copy_without_render": ["templates/team/*"]
 }

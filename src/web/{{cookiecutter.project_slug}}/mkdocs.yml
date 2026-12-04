@@ -11,6 +11,14 @@ nav:
   - Developer quickstart: quickstart.md
   - Development tools: tools.md
   - CI reports: ci-reports.md
+  - Repository setup: repository-setup.md
+  - Team workflow: repository-workflow.md
+  - Contribution tracking: team-contributions.md
+  - Architecture: architecture.md
+  - Data model: data-model.md
+  - Migrations: migrations.md
+  - API: api.md
+  - AI and sources: ai-usage.md
 
 markdown_extensions:
   - admonition

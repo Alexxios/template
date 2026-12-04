@@ -119,7 +119,7 @@ check $scope="": (_validate scope)
     import sys
 
     scope = os.environ["scope"]
-    recipes = [] if scope else [["check-generated"], ["docs"]]
+    recipes = [] if scope else [["check-generated"], ["check-team"], ["docs"]]
     recipes += [["lint", scope], ["test", scope]]
     statuses = [
         subprocess.run([os.environ["JUST"], "--justfile", os.environ["JUSTFILE"], *recipe]).returncode
@@ -158,13 +158,25 @@ docs:
 serve:
     {{ quote(UV_EXECUTABLE) }} run --group docs mkdocs serve
 
-# Render the workspace README.
+# Render README.md locally; use team-sync to refresh a populated TEAM.md.
 codegen:
     {{ python }} -m scripts.codegen.render
 
-# Check the generated README without writing.
+# Check local generation without GitHub; use team-check for current contributions.
 check-generated:
     {{ python }} -m scripts.codegen.render --check
+
+# Validate the team template without GitHub credentials.
+check-team:
+    {{ python }} -m scripts.codegen.render --validate-team
+
+# Fetch contributions and render TEAM.md (requires authenticated gh).
+team-sync $repository:
+    {{ python }} -m scripts.codegen.render --repository "$repository"
+
+# Check contribution data against GitHub without writing.
+team-check $repository:
+    {{ python }} -m scripts.codegen.render --repository "$repository" --check
 
 # Build report pages and badges from existing results.
 reports:

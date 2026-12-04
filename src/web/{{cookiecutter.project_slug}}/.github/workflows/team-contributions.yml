@@ -1,0 +1,88 @@
+{% raw %}name: Update team contributions
+
+on:
+  pull_request_target:
+    types: [closed]
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: team-contributions
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      (github.event_name == 'pull_request_target' &&
+       github.event.pull_request.merged == true &&
+       github.event.pull_request.base.ref == github.event.repository.default_branch) ||
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Only execute code already reviewed and merged into the default branch.
+      # Never checkout the PR head or download/execute PR artifacts here.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "{% endraw %}{{cookiecutter.python_version}}{% raw %}"
+      - name: Validate maintenance Issue setting
+        env:
+          MAINTENANCE_ISSUE: ${{ vars.REPOSITORY_MAINTENANCE_ISSUE }}
+        run: |
+          if [[ ! "$MAINTENANCE_ISSUE" =~ ^[1-9][0-9]*$ ]]; then
+            echo 'Set REPOSITORY_MAINTENANCE_ISSUE to the number of the team maintenance Issue.' >&2
+            exit 1
+          fi
+      - name: Keep the pending proposal unchanged during review
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --paginate \
+            --jq '.[] | select(.head.repo.full_name == .base.repo.full_name and
+              (.head.ref | startswith("docs/team-contributions-"))) | .number')
+          if [ -n "$existing" ]; then
+            echo 'A TEAM proposal is awaiting review; subsequent changes will be included after it is merged or closed.'
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Recompute contributions
+        if: ${{ steps.pending.outputs.exists != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --group dev python -m scripts.codegen.render --repository "$GITHUB_REPOSITORY"
+      - name: Propose the TEAM.md update
+        if: ${{ steps.pending.outputs.exists != 'true' }}
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ github.token }}
+          branch: docs/team-contributions-${{ github.run_id }}-${{ github.run_attempt }}
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          base: ${{ github.event.repository.default_branch }}
+          title: 'docs: update team contributions'
+          commit-message: 'docs: update team contributions'
+          body: |
+            Refs #${{ vars.REPOSITORY_MAINTENANCE_ISSUE }}
+
+            Recompute merged PR evidence and additional contributions using current
+            ownership paths, manual entries, and the trivial-file exclusions.
+            Update generated TEAM.md from current GitHub data; review the linked evidence.
+
+            Validation: rerun `uv run --group dev python -m scripts.codegen.render --repository OWNER/REPO --check`.
+            Done when evidence and filtering are correct and repository checks pass.
+            No schema/API changes. Produced by a deterministic repository script, not an AI model.
+            Obtain another team member's approval. If CI awaits approval, select
+            "Approve workflows to run" before merging.
+          add-paths: TEAM.md
+{% endraw %}
