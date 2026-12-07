@@ -114,6 +114,9 @@ jobs:
       - name: Lint and formatting
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: just lint "$CHECK_SCOPE"
+      - name: Type checks
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: just typecheck "$CHECK_SCOPE"
       - name: Tests, coverage, and Allure results
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: just test "$CHECK_SCOPE"

@@ -76,6 +76,7 @@ for the included sync fixtures' recording and Allure integration.
 | Just | Run the workspace's development commands. | Install with `uv tool install rust-just`; run `just` to list recipes. |
 | Cookiecutter + Jinja2 | Scaffold services/libraries and render README.md and TEAM.md. | `dev`; `just new-service`, `just new-lib`, `just codegen`, `just team-sync OWNER/REPO`. |
 | Ruff | Lint and format Python code. | `dev`; `just lint`, `just format`. |
+| [ty](https://docs.astral.sh/ty/) | Check Python types. | `dev`; `just typecheck [scope]`, also included in `just check` and CI. |
 | pytest-cov + coverage.py | Measure line and branch coverage and produce HTML, JSON, and XML reports per scope. | `dev`; enabled by `just test`. |
 | allure-pytest | Record test results and attachments for Allure reports. | `dev`; enabled by `just test`. CI installs the Allure CLI separately to build reports. |
 | pre-commit | Run repository hooks before commits. | `dev`; enable with `uv run pre-commit install`. |

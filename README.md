@@ -113,7 +113,7 @@ cookiecutter . --directory src/web
 
 The web template provides empty `services/` and `libs/` directories and Compose
 validation under `tests/infra/` in a Python 3.14 uv workspace. It includes a justfile,
-LICENSE, pre-commit, MkDocs, pytest/coverage, and Ruff configuration. Infrastructure
+LICENSE, pre-commit, MkDocs, pytest/coverage, Ruff, and ty configuration. Infrastructure
 starters live in `infra/`: PostgreSQL, Redis, Prometheus, and Grafana in Compose,
 plus `k8s/` and `nginx/` placeholders. Databases include health checks and persistent
 storage. Grafana's Prometheus data source is provisioned automatically.
@@ -172,6 +172,7 @@ renames, or badge URL changes too. `just check-generated` checks for drift.
 Each member has editable pytest configuration for its own `tests/` and `src/`.
 Root pytest configuration is for integration tests. `just check services/api`
 checks one member; `just check` runs all members and integration separately.
+Both include ty; `just typecheck [scope]` runs type checks on their own through uv.
 Each test scope uses a separate environment and produces its own native reports.
 Shared tooling is installed by `just bootstrap`; commit the shared `uv.lock`.
 

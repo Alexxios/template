@@ -17,7 +17,8 @@ from .test_web import JUST, generate
 from .test_web import project as project
 
 
-def test_member_environment_requires_declared_workspace_dependencies(project):
+@pytest.mark.parametrize("recipe", ["test", "typecheck"])
+def test_member_environment_requires_declared_workspace_dependencies(project, recipe):
     for name in ("consumer", "provider", "unrelated"):
         assert generate(project, "lib", name).returncode == 0
     test = project / "libs/consumer/tests/test_smoke.py"
@@ -30,12 +31,13 @@ def test_member_environment_requires_declared_workspace_dependencies(project):
     env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
     uv = Path(sys.prefix) / "bin/uv"
     env["UV"] = str(uv if uv.exists() else shutil.which("uv"))
-    command = [JUST, "test", "libs/consumer"]
+    command = [JUST, recipe, "libs/consumer"]
     broken = subprocess.run(
         command, cwd=project, env=env, capture_output=True, text=True, timeout=120
     )
     assert broken.returncode != 0
-    assert "No module named 'provider'" in broken.stdout, broken.stdout + broken.stderr
+    diagnostic = "No module named 'provider'" if recipe == "test" else "import-not-found"
+    assert diagnostic in broken.stdout + broken.stderr, broken.stdout + broken.stderr
     manifest = project / "libs/consumer/pyproject.toml"
     manifest.write_text(
         manifest.read_text().replace("dependencies = []", 'dependencies = ["provider"]')
@@ -45,7 +47,7 @@ def test_member_environment_requires_declared_workspace_dependencies(project):
         command, cwd=project, env=env, capture_output=True, text=True, timeout=120
     )
     assert fixed.returncode == 0, fixed.stdout + fixed.stderr
-    assert "1 passed" in fixed.stdout
+    assert ("1 passed" if recipe == "test" else "All checks passed!") in fixed.stdout
     assert (project / ".venvs/libs/consumer/pyvenv.cfg").is_file()
     assert not (project / ".venvs/libs/provider").exists()
 

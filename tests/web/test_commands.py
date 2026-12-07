@@ -77,6 +77,34 @@ def test_format_scope_only_changes_selected_member(project):
     assert (project / "libs/other/src/other/example.py").read_text() == "value=1\n"
 
 
+def test_typecheck_finds_errors_and_check_propagates_them(project):
+    assert generate(project, "lib", "common").returncode == 0
+    result = run_just(project, "typecheck")
+    assert result.returncode == 0, result.stdout + result.stderr
+    (project / "libs/common/src/common/example.py").write_text(
+        'def answer() -> int:\n    return "wrong type"\n'
+    )
+    result = run_just(project, "check", "libs/common")
+    assert result.returncode != 0
+    assert "invalid-explicit-return" in result.stdout + result.stderr
+    assert (project / "reports/libs/common/lint.exit").read_text() == "0\n"
+    assert (project / "reports/libs/common/test.exit").read_text() == "0\n"
+
+
+def test_typecheck_limits_scope_and_continues_after_member_errors(project):
+    for name in ("common", "broken"):
+        assert generate(project, "lib", name).returncode == 0
+    (project / "libs/broken/src/broken/example.py").write_text('value: int = "wrong"\n')
+    (project / "scripts/reports/broken.py").write_text('value: int = "wrong"\n')
+    result = run_just(project, "typecheck", "libs/common")
+    assert result.returncode == 0, result.stdout + result.stderr
+    result = run_just(project, "typecheck")
+    assert result.returncode != 0
+    output = result.stdout + result.stderr
+    assert "src/broken/example.py" in output
+    assert "scripts/reports/broken.py" in output
+
+
 def test_integration_lint_includes_scripts_in_reports_subdirectory(project):
     (project / "scripts/reports/broken.py").write_text("import os\n")
     result = run_just(project, "lint", "integration")
@@ -84,7 +112,7 @@ def test_integration_lint_includes_scripts_in_reports_subdirectory(project):
     assert "F401" in result.stdout and "scripts/reports/broken.py" in result.stdout
 
 
-@pytest.mark.parametrize("recipe", ["test", "lint", "check", "format"])
+@pytest.mark.parametrize("recipe", ["test", "lint", "typecheck", "check", "format"])
 @pytest.mark.parametrize("scope", ["libs/missing", "../outside"])
 def test_unknown_scope_does_not_run_checks(project, recipe, scope):
     result = run_just(project, recipe, scope)

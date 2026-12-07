@@ -17,6 +17,9 @@ where = ["src"]
 [tool.setuptools.package-data]
 "*" = ["py.typed"]
 
+[tool.ty.environment]
+root = ["src"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Load shared workspace hooks while retaining this member's pytest configuration.
