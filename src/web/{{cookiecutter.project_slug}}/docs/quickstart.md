@@ -220,9 +220,12 @@ just check
 ```
 
 The API test calls the application in process and can run with the local server
-stopped. `just check services/api` lints and tests that member. `just check` also
+stopped. `just check services/api` runs lint, type checks, and tests for that member. `just check` also
 checks the library, integration tests, generated README, and documentation.
 An empty root integration suite is allowed; each member should have tests.
+
+Run only type checks with `just typecheck services/api` or `just typecheck` for
+all members and integration. ty uses each scope's uv environment and declared dependencies.
 
 Put library tests in `libs/common/tests/` and cross-member tests in the root
 `tests/`. Use `just test libs/common` or `just test integration` to select a scope.

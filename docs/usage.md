@@ -68,6 +68,7 @@ Customize `templates/service/` and
 Each member has editable pytest configuration for its own `tests/` and `src/`.
 Root pytest configuration is for integration tests. `just check services/api`
 checks one member; `just check` runs all members and integration separately.
+Both include ty; `just typecheck [scope]` runs type checks on their own through uv.
 Each test scope uses a separate environment and produces its own native reports.
 Shared tooling is installed by `just bootstrap`; commit the shared `uv.lock`.
 

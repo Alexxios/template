@@ -11,7 +11,7 @@ A separate tooling job checks the generated README and builds documentation.
 Pants owns the dependency graph and CI target selection. Each member scaffold
 includes a `BUILD` file covering its Python sources, tests, and other files.
 Pants infers first-party dependencies from Python imports. uv continues to own
-package installation and its lockfile; Just runs the existing lint/test commands.
+package installation and its lockfile; Just runs lint, type checks, and tests.
 For runtime relationships that cannot be inferred from imports, add an explicit
 dependency such as `libs/common:member` to the consumer's `python_sources` target
 in its `BUILD` file. Manifest declarations alone do not create Pants graph edges.
@@ -44,6 +44,7 @@ The same Just commands run locally and in CI:
 just check services/api
 just test libs/common
 just lint integration
+just typecheck services/api
 just check
 just reports
 ```
@@ -59,6 +60,11 @@ coverage does not contribute to member badges. Empty integration suites are
 allowed; empty member suites fail. Root scripts and integration tests are linted
 under the integration scope, along with the shared root `conftest.py`. Members
 run their own lint and formatting checks.
+
+ty runs in the same scope environments as pytest: `src/` and `tests/` for a member,
+or `conftest.py`, `scripts/`, and `tests/` for integration. `just typecheck [scope]`
+is included in `just check` and each CI matrix job. Type errors fail the check;
+diagnostics appear in the command output and CI logs.
 
 Native Ruff, pytest, coverage, and Allure outputs go directly to each scope's
 report directory. `scripts/reports/build.py` only summarizes those outputs; it neither

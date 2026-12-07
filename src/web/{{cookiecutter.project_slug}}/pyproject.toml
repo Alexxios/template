@@ -40,6 +40,9 @@ indent-style = "space"
 line-ending = "lf"
 docstring-code-format = true
 
+[tool.ty.src]
+exclude = ["templates/", "security/semgrep/"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = [

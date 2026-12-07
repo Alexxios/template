@@ -14,7 +14,7 @@ mentor access and protection of `main`, before team development. Read
 
 Python {{cookiecutter.python_version}}, uv workspaces, FastAPI/Uvicorn services,
 PostgreSQL and Redis, Docker Compose/Kubernetes, Prometheus/Grafana, pytest,
-Ruff, Just, Pants, MkDocs and GitHub Actions are included as development tooling
+Ruff, ty, Just, Pants, MkDocs and GitHub Actions are included as development tooling
 and scaffolds. The initial workspace has no application services or database schema.
 Maintain [architecture](docs/architecture.md), [data model](docs/data-model.md),
 [API](docs/api.md), and [AI/source declarations](docs/ai-usage.md) with the code.
@@ -84,12 +84,15 @@ adding, removing, or renaming members. `just check-generated` checks for drift.
 Member READMEs contain direct Markdown links and remain yours to edit.
 
 `just bootstrap` installs shared dev/docs tools and creates `.env` from
-`.env.example` if missing. `just test`, `just lint`, and `just check` run each
+`.env.example` if missing. `just test`, `just lint`, `just typecheck`, and `just check` run each
 member independently, then the integration scope. Append a scope to select it,
 such as `just test libs/common` or `just check integration`. Each test scope has
 its own environment under `.venvs/` and output under `reports/`. Checks continue across
 members and return failure if any member fails. An empty integration suite is
 allowed; a member without tests fails its test check.
+
+`just typecheck [scope]` runs ty through uv in the same environment as that scope's
+tests. `just check` and CI include type checks alongside lint and tests.
 
 Each member's pytest configuration uses `testpaths = ["tests"]` and coverage of
 its own `src/`. Root pytest configuration covers integration tests only. These

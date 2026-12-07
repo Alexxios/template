@@ -218,6 +218,10 @@ def test_ci_uses_independent_member_jobs_and_shared_checks(project):
     assert matrix["env"]["CHECK_SCOPE"] == "${{ matrix.path }}"
     tests = next(step for step in matrix["steps"] if step.get("run") == 'just test "$CHECK_SCOPE"')
     assert "!cancelled()" in tests["if"]
+    types = next(
+        step for step in matrix["steps"] if step.get("run") == 'just typecheck "$CHECK_SCOPE"'
+    )
+    assert "!cancelled()" in types["if"]
     reports = checks["jobs"]["reports"]
     assert "!cancelled()" in reports["if"]
     assert "needs.discover.result == 'success'" in reports["if"]
