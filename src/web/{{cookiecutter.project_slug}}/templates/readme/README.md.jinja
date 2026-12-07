@@ -85,8 +85,8 @@ Member READMEs contain direct Markdown links and remain yours to edit.
 
 `just bootstrap` installs shared dev/docs tools and creates `.env` from
 `.env.example` if missing. `just test`, `just lint`, `just typecheck`, and `just check` run each
-member independently, then the integration scope. Append a scope to select it,
-such as `just test libs/common` or `just check integration`. Each test scope has
+member independently, then the `monorepo` scope. Append a scope to select it,
+such as `just test libs/common` or `just check monorepo`. Each test scope has
 its own environment under `.venvs/` and output under `reports/`. Checks continue across
 members and return failure if any member fails. An empty integration suite is
 allowed; a member without tests fails its test check.
@@ -101,7 +101,7 @@ files stay editable; creating a member does not regenerate them.
 Shared tooling uses root dependency groups. Add runtime dependencies with
 `uv add --package <name> <dependency>`; supply a local path for workspace
 relationships. Only declared dependencies are installed for member tests.
-The integration environment installs all members. Commit the shared `uv.lock`.
+The `monorepo` environment installs all members. Commit the shared `uv.lock`.
 `just format`, `just docs`, `just serve`, and `just reports` are also available.
 See [Development tools](docs/tools.md) for the testing tools, their purposes,
 and setup requirements.
@@ -114,7 +114,7 @@ pytest-playwright is included in the shared `dev` group. Before running UI tests
 install a browser with `uv run --group dev python -m playwright install chromium`
 and start the application under test. Linux CI also needs browser OS dependencies
 (`playwright install --with-deps chromium`). Run tests in the selected scope
-with `just test integration`, `just test services/<name>`, or `just test libs/<name>`.
+with `just test monorepo`, `just test services/<name>`, or `just test libs/<name>`.
 Browser failure videos are retained automatically under `reports/<scope>/playwright/`
 and attached to the failed Allure test by the shared root `conftest.py`.
 Passing recordings are discarded. See [the report guide](docs/ci-reports.md#browser-failure-videos)
@@ -123,10 +123,14 @@ for configuration and overrides.
 ## GitHub setup and reports
 
 Pants infers dependencies from Python imports using each member's `BUILD` file.
-PR CI selects changed members and their transitive dependents, plus integration.
+PR CI selects changed members and their transitive dependents, plus `monorepo`.
 Shared changes, deletions, and default-branch runs check every member. uv and Just
 continue to install packages and run checks. Declare relationships that cannot be
 inferred from imports explicitly in `BUILD`; no graph regeneration is needed.
+
+The official Allure action posts each scope's duration, statuses, and new/flaky/retry
+counts in an updated PR comment. With `pr_previews=yes`, it runs after publication
+and includes report/filter links when deployment succeeds.
 With the [Pants launcher](https://www.pantsbuild.org/stable/docs/getting-started/installing-pants)
 installed, use `pants dependencies --transitive services/api:member` or
 `pants dependents --transitive libs/common::` to inspect relationships.

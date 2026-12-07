@@ -1,7 +1,15 @@
 {% raw %}name: Publish report previews
 on:
+  workflow_call:
+    inputs:
+      run-id:
+        type: string
+        required: true
+    outputs:
+      preview-url:
+        value: ${{ jobs.publish.outputs.preview-url }}
   workflow_run:
-    workflows: [Default branch checks and Pages deployment, Pull request checks]
+    workflows: [Default branch checks and Pages deployment]
     types: [completed]
   # Closed PR content is never checked out. This only triggers cleanup.
   pull_request_target:
@@ -12,7 +20,7 @@ on:
 permissions:
   contents: read
   actions: read
-  pull-requests: write
+  pull-requests: read
   pages: write
   id-token: write
 concurrency:
@@ -25,6 +33,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       default-ready: ${{ steps.assemble.outputs.default-ready }}
+      preview-url: ${{ steps.preview.outputs.url }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -41,6 +50,7 @@ jobs:
         run: uv run --no-project python -m scripts.reports.publish
         env:
           GH_TOKEN: ${{ github.token }}
+          CHECK_RUN_ID: ${{ inputs.run-id }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: published-site/
@@ -52,16 +62,13 @@ jobs:
           name: hosted-site
           path: published-site/
           retention-days: 7
-      - name: Link only a successfully published preview
-        continue-on-error: true
+      - name: Return the successfully published preview URL
+        id: preview
         if: ${{ steps.deploy.outcome == 'success' && steps.assemble.outputs.preview != '' }}
         env:
           PAGE_URL: ${{ steps.deploy.outputs.page_url }}
           PREVIEW: ${{ steps.assemble.outputs.preview }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          printf '[Published PR report](%s/%s)\n' "${PAGE_URL%/}" "$PREVIEW" >> "$GITHUB_STEP_SUMMARY"
-          uv run --no-project python -m scripts.reports.publish --comment
+        run: printf 'url=%s/%s\n' "${PAGE_URL%/}" "$PREVIEW" >> "$GITHUB_OUTPUT"
 
   default-site-published:
     permissions: {}

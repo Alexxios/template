@@ -19,7 +19,7 @@ def summarize(root: Path) -> str:
     failures = []
     for path in sorted(root.glob("**/summary.json")):
         scope = path.parent.relative_to(root).as_posix()
-        if not re.fullmatch(r"(?:integration|(?:services|libs)/[a-z][a-z0-9_]*)", scope):
+        if not re.fullmatch(r"(?:monorepo|(?:services|libs)/[a-z][a-z0-9_]*)", scope):
             continue
         try:
             data = json.loads(path.read_text())

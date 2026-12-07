@@ -47,7 +47,7 @@ def test_pytest_creates_standard_reports_and_propagates_failures(project):
     assert result.returncode != 0
     assert "1 failed" in result.stdout
     assert (project / "reports/libs/later/test.exit").read_text() == "0\n"
-    assert (project / "reports/integration/test.exit").read_text() == "0\n"
+    assert (project / "reports/monorepo/test.exit").read_text() == "0\n"
 
 
 def test_positional_scope_only_checks_the_selected_member(project):
@@ -64,7 +64,7 @@ def test_positional_scope_only_checks_the_selected_member(project):
     assert (project / "reports/libs/common/junit.xml").is_file()
     assert (project / "reports/libs/common/ruff.json").is_file()
     assert not (project / "reports/libs/broken").exists()
-    assert not (project / "reports/integration").exists()
+    assert not (project / "reports/monorepo").exists()
 
 
 def test_format_scope_only_changes_selected_member(project):
@@ -105,15 +105,15 @@ def test_typecheck_limits_scope_and_continues_after_member_errors(project):
     assert "scripts/reports/broken.py" in output
 
 
-def test_integration_lint_includes_scripts_in_reports_subdirectory(project):
+def test_monorepo_lint_includes_scripts_in_reports_subdirectory(project):
     (project / "scripts/reports/broken.py").write_text("import os\n")
-    result = run_just(project, "lint", "integration")
+    result = run_just(project, "lint", "monorepo")
     assert result.returncode != 0
     assert "F401" in result.stdout and "scripts/reports/broken.py" in result.stdout
 
 
 @pytest.mark.parametrize("recipe", ["test", "lint", "typecheck", "check", "format"])
-@pytest.mark.parametrize("scope", ["libs/missing", "../outside"])
+@pytest.mark.parametrize("scope", ["libs/missing", "../outside", "integration"])
 def test_unknown_scope_does_not_run_checks(project, recipe, scope):
     result = run_just(project, recipe, scope)
     assert result.returncode != 0

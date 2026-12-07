@@ -49,19 +49,19 @@ addopts = [
     "--import-mode=importlib",
     "--cov",
     "--cov-report=term-missing",
-    "--cov-report=html:reports/integration/coverage",
-    "--cov-report=xml:reports/integration/coverage.xml",
-    "--cov-report=json:reports/integration/coverage.json",
-    "--junitxml=reports/integration/junit.xml",
-    "--alluredir=reports/integration/allure-results",
+    "--cov-report=html:reports/monorepo/coverage",
+    "--cov-report=xml:reports/monorepo/coverage.xml",
+    "--cov-report=json:reports/monorepo/coverage.json",
+    "--junitxml=reports/monorepo/junit.xml",
+    "--alluredir=reports/monorepo/allure-results",
     "--clean-alluredir",
     "--video=retain-on-failure",
-    "--output=reports/integration/playwright",
+    "--output=reports/monorepo/playwright",
 ]
 norecursedirs = [".*", "templates", "site", "reports", "build", "dist"]
 
 [tool.coverage.run]
-data_file = "reports/integration/.coverage"
+data_file = "reports/monorepo/.coverage"
 source = ["services", "libs"]
 branch = true
 omit = [

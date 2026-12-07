@@ -11,7 +11,7 @@
 <tr><th>Tests</th><td>{{ member.badges.tests.message }} ({{ member.tests.passed }} passed, {{ member.tests.failed }} failed, {{ member.tests.skipped }} skipped)</td></tr>
 <tr><th>Line and branch coverage</th><td>{{ member.badges.coverage.message }}</td></tr>
 </table>
-{% if member.path != "integration" %}<p>Results come only from this member's checks. Coverage measures its own source during its own tests.</p>{% endif %}
+{% if member.path != "monorepo" %}<p>Results come only from this member's checks. Coverage measures its own source during its own tests.</p>{% endif %}
 {% if member.has_coverage %}<p><a href="coverage/">Browse source coverage</a></p>{% endif %}
 {% if member.has_allure %}<p><a href="allure/">Allure report and history</a></p>{% endif %}
 <p>Raw reports: <a href="ruff.json">Lint</a> · <a href="ruff-format.json">Formatting</a> · <a href="junit.xml">JUnit</a> · <a href="coverage.json">Coverage JSON</a> · <a href="summary.json">Summary</a></p>

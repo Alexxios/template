@@ -6,11 +6,67 @@ on:
 permissions:
   contents: read
 
+# Keep each PR's reports and summary in order across runs and retries.
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  queue: max
+  cancel-in-progress: false
+
 jobs:
   checks:
     uses: ./.github/workflows/checks.yml
     with:
       changed-since: ${{ github.event.pull_request.base.sha }}
+
+{% endraw %}{% if cookiecutter.pr_previews == 'yes' %}{% raw %}  publish:
+    needs: checks
+    if: >-
+      ${{ !cancelled() && needs.checks.outputs.reports-ready == 'true' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]' }}
+    uses: ./.github/workflows/publish-previews.yml
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      pages: write
+      id-token: write
+    with:
+      run-id: ${{ github.run_id }}
+
+{% endraw %}{% endif %}{% raw %}  summary:
+    needs: {% endraw %}{% if cookiecutter.pr_previews == 'yes' %}[checks, publish]{% else %}checks{% endif %}{% raw %}
+    if: >-
+      ${{ !cancelled() && needs.checks.outputs.reports-ready == 'true' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+      checks: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: check-reports
+          path: incoming/
+      - name: Collect Allure reports
+        # Exclude the workspace summary.json files produced by just reports.
+        run: |
+          while IFS= read -r -d '' report; do
+            relative="${report#incoming/}"
+            mkdir -p "allure-reports/$(dirname "$relative")"
+            mv "$report" "allure-reports/$relative"
+          done < <(find incoming -type d -name allure -prune -print0)
+      - name: Post Allure summary
+        # 0.9 preserves one row per report, including empty scopes.
+        uses: allure-framework/allure-action@v0.9.0
+        with:
+          report-directory: allure-reports/
+{% endraw %}{% if cookiecutter.pr_previews == 'yes' %}{% raw %}          remote-href: ${{ needs.publish.result == 'success' && needs.publish.outputs.preview-url || '' }}
+{% endraw %}{% endif %}{% raw %}          github-token: ${{ github.token }}
 
   required:
     name: Repository checks

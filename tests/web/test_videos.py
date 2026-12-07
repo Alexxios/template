@@ -66,7 +66,7 @@ def test_without_browser():
 
 
 def write_video_suite(project, scope):
-    if scope == "integration":
+    if scope == "monorepo":
         tests = project / "tests"
     else:
         group, name = scope.split("/")
@@ -87,7 +87,7 @@ def allure_results(project, scope):
 
 @allure.feature("Playwright failure videos")
 @allure.title("Attach finalized videos to failures in {scope}")
-@pytest.mark.parametrize("scope", ["integration", "services/frontend", "libs/widgets"])
+@pytest.mark.parametrize("scope", ["monorepo", "services/frontend", "libs/widgets"])
 def test_videos_attach_only_to_their_failed_test_after_teardown(project, scope):
     write_video_suite(project, scope)
     other = project / "reports/services/other/playwright/previous.webm"
@@ -113,7 +113,7 @@ def test_videos_attach_only_to_their_failed_test_after_teardown(project, scope):
 @allure.feature("Playwright failure videos")
 @allure.title("Attachment errors preserve test failures and allow later tests to finish")
 def test_attachment_error_does_not_abort_the_test_run(project):
-    write_video_suite(project, "integration")
+    write_video_suite(project, "monorepo")
     fixture = project / "tests/conftest.py"
     fixture.write_text(
         fixture.read_text() + "\nimport allure\n\n"
@@ -122,11 +122,11 @@ def test_attachment_error_does_not_abort_the_test_run(project):
         '    raise OSError("cannot copy video")\n\n'
         "allure.attach.file = fail_attachment\n"
     )
-    result = run_just(project, "test", "integration")
+    result = run_just(project, "test", "monorepo")
     assert result.returncode == 1, result.stdout + result.stderr
     assert "INTERNALERROR" not in result.stdout + result.stderr
     assert (project / "attachment-attempted").exists()
-    reports = allure_results(project, "integration")
+    reports = allure_results(project, "monorepo")
     assert reports["test_call_failure"]["status"] == "failed"
     assert reports["test_without_browser"]["status"] == "passed"
 
@@ -136,7 +136,7 @@ def test_attachment_error_does_not_abort_the_test_run(project):
 def test_tool_failure_clears_old_videos_without_touching_other_scopes(project):
     assert generate(project, "service", "frontend").returncode == 0
     videos = []
-    for scope in ("services/frontend", "integration"):
+    for scope in ("services/frontend", "monorepo"):
         path = project / "reports" / scope / "playwright/previous.webm"
         path.parent.mkdir(parents=True)
         path.write_bytes(b"old video")

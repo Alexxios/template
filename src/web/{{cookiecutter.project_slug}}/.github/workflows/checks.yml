@@ -10,6 +10,8 @@ on:
         type: string
         default: ""
     outputs:
+      reports-ready:
+        value: ${{ jobs.reports.outputs.reports-ready }}
       pages-ready:
         value: ${{ jobs.reports.outputs.pages-ready }}
 
@@ -55,7 +57,7 @@ jobs:
           matrix=$(printf '%s\n' "$targets" | jq -Rsc '
             {include: ([split("\n")[]
               | capture("^(?<path>(services|libs)/[^/:]+)[/:]").path]
-              + ["integration"] | unique | map({path: ., id: gsub("/"; "-")}))}')
+              + ["monorepo"] | unique | map({path: ., id: gsub("/"; "-")}))}')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   tooling:
@@ -136,6 +138,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       pages-ready: ${{ steps.pages.outcome == 'success' }}
+      reports-ready: ${{ steps.allure.outcome == 'success' && steps.artifact.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -166,6 +169,7 @@ jobs:
           key: allure-history-${{ github.base_ref || github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: allure-history-${{ github.base_ref || github.ref_name }}-
       - name: Build each scope's Allure report
+        id: allure
         run: |
           while IFS= read -r member; do
             output="reports/$member"
@@ -175,7 +179,7 @@ jobs:
             mkdir -p "$(dirname "$history")"
             args+=(--history-path "$history")
             .github/node_modules/.bin/allure awesome "$output/allure-results" \
-              --single-file --output "$output/allure" "${args[@]}"
+              --single-file --name "$member" --output "$output/allure" "${args[@]}"
             if [ "$PUBLISH" = true ]; then cp "$history" "$output/history.jsonl"; fi
           done < <(uv run --no-project python -c 'import json, os; print("\n".join(row["path"] for row in json.loads(os.environ["MATRIX"])["include"]))')
         env:
@@ -192,6 +196,7 @@ jobs:
       - name: Summarize available results (including failed tests)
         run: uv run --no-project python -m scripts.reports.summary reports >> "$GITHUB_STEP_SUMMARY"
       - name: Retain combined reports
+        id: artifact
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
