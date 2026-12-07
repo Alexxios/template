@@ -4,7 +4,7 @@
 
 `checks.yml` is shared by default-branch and pull-request workflows. It discovers
 `services/*/pyproject.toml` and `libs/*/pyproject.toml` for a dynamic job matrix,
-including an independent `integration` job even when there are no members.
+including an independent `monorepo` job even when there are no members.
 `fail-fast: false` lets healthy members finish when another fails collection.
 A separate tooling job checks the generated README and builds documentation.
 
@@ -17,7 +17,7 @@ dependency such as `libs/common:member` to the consumer's `python_sources` targe
 in its `BUILD` file. Manifest declarations alone do not create Pants graph edges.
 
 PR discovery runs `pants --changed-since=<merge-base> --changed-dependents=transitive list`
-and converts its target addresses into unique member paths with `jq`. Integration
+and converts its target addresses into unique member paths with `jq`. The `monorepo` scope
 always runs. Member metadata/assets are dependencies of that member's Python
 targets; shared configuration, lockfiles, and tooling are dependencies of all
 members. Deletions and renames run the full matrix because a removed import may
@@ -43,7 +43,7 @@ The same Just commands run locally and in CI:
 ```bash
 just check services/api
 just test libs/common
-just lint integration
+just lint monorepo
 just typecheck services/api
 just check
 just reports
@@ -58,11 +58,11 @@ they do not prevent access to transitive or tooling dependencies.
 Integration tests use a separate environment with all members installed. Their
 coverage does not contribute to member badges. Empty integration suites are
 allowed; empty member suites fail. Root scripts and integration tests are linted
-under the integration scope, along with the shared root `conftest.py`. Members
+under the `monorepo` scope, along with the shared root `conftest.py`. Members
 run their own lint and formatting checks.
 
 ty runs in the same scope environments as pytest: `src/` and `tests/` for a member,
-or `conftest.py`, `scripts/`, and `tests/` for integration. `just typecheck [scope]`
+or `conftest.py`, `scripts/`, and `tests/` for `monorepo`. `just typecheck [scope]`
 is included in `just check` and each CI matrix job. Type errors fail the check;
 diagnostics appear in the command output and CI logs.
 
@@ -166,7 +166,7 @@ endpoints in existing member READMEs, `templates/service/*/README.md`,
     │   ├── lint.exit, format.exit, test.exit
     │   └── summary.json
     ├── libs/<name>/                   Same layout for each library
-    └── integration/                   Separate cross-member results
+    └── monorepo/                      Separate cross-member results
 ```
 
 Pages deployment uses an Actions artifact; no `gh-pages` Git branch is needed.
@@ -188,36 +188,51 @@ into `check-reports` and, on the default branch, the Pages artifact.
 
 ## PR summaries and optional hosted previews
 
-The unprivileged reporting job writes its existing per-scope summaries to the job
-summary. A separate `workflow_run` workflow posts a PR comment after a run, including
-failed tests when their reports exist. It reads only JSON from that exact run's
-artifact created during that run attempt (never an earlier retry artifact) and
-executes only default-branch scripts with stdlib; it never checks out
-or installs PR code. Closed PRs and superseded heads are ignored. Reruns have their
-own summary, and retrying the same run/attempt does not duplicate its comment.
-Raw scope and combined report artifacts are retained for 14 days.
-No Allure action or version ban is added: the existing pinned Allure CLI builder
-continues to own report generation.
+[The official Allure action](https://github.com/allure-framework/allure-action)
+(`allure-framework/allure-action@v0.9.0`) creates and updates the PR's
+**Allure Report Summary** comment directly from `pull-request.yml`. This version
+preserves one row per scope, including empty suites, with Name, Duration, Stats,
+New, Flaky, Retry, and Report columns. Allure owns the Markdown rendering and
+comment updates. The Tests/Lint table and failed-test list remain in the checks
+job summary.
 
-Set `pr_previews=yes` at generation to enable hosted previews for same-repository
-PRs. Fork PRs retain their artifacts and summaries, but their HTML is never hosted.
-The trusted publisher consumes report files as data, rejects archive traversal and
-links, and never executes them. Generated HTML is active content: use this option
-only for collaborators whose report content you trust on the Pages origin.
+The summary job downloads `check-reports` from the current run and collects only
+native `<scope>/allure/` directories into `allure-reports/`. This excludes the
+workspace's custom `summary.json` files from the action's recursive scan while
+preserving the paths needed for report links. The job does not check out PR code.
+It runs whenever Allure generation and artifact upload succeed, including after
+failed tests. PR runs are serialized so reports and comments stay in order.
+
+Set `pr_previews=yes` at generation to enable hosted previews. The PR workflow
+calls `publish-previews.yml` with its run ID and waits for deployment before
+running Allure action. A successful deployment supplies `remote-href`; a failed
+deployment still allows a summary without hosted links. The action updates the
+same PR comment on later runs and retries. Fork and Dependabot PRs retain their
+artifacts and job summaries; they skip publication and PR comments because their
+tokens cannot write those comments. Raw reports are retained for 14 days.
+
+The publisher checks out only default-branch scripts, consumes report files as
+data, rejects archive traversal and links, and never executes them. Generated
+HTML is active content: use previews only for collaborators whose report content
+you trust on the Pages origin.
 
 One concurrency group serializes **all** Pages deployments. The default-branch
 workflow supplies a site artifact; the publisher merges it with recent previews.
-It restores the previous successfully deployed snapshot from an Actions artifact,
+It restores the latest deployed snapshot from a `hosted-site` artifact, including
+snapshots saved by reusable calls in PR runs,
 with 7-day retention refreshed by its daily cleanup. If that artifact expires or
 is deleted, the next publication starts a new snapshot; run default-branch CI to
 restore documentation. Previews are capped at 20, expire after 14 days, and closed
 PR directories are removed on close, daily cleanup, or any publication. A close
 trigger uses default-branch code, never the closing PR's checkout.
 
-The publisher takes the actual URL returned by `actions/deploy-pages`, including
-custom domains, and posts a preview link only after deployment succeeds and only
-if that PR head is still current. No repository URL is hardcoded. Snapshot storage
-and comments require Actions read / PR write permissions; deployment requires
-Pages write and OIDC. There is no contents write permission in the publisher.
-Configure the `github-pages` environment to permit this default-branch publisher.
+The publisher returns the actual URL from `actions/deploy-pages`, including
+custom domains, to the calling PR workflow only after deployment succeeds.
+The workflow passes it to the action's `remote-href` input. **View** opens each scope's Allure report;
+New/Flaky/Retry counts link to its corresponding filters. No repository URL is
+hardcoded. Summary publication requires `pull-requests: write` and `checks: write`;
+artifact access requires `actions: read`. Deployment requires Pages write and
+OIDC. There is no contents write permission in the publisher.
+Configure the `github-pages` environment to permit default-branch deployment and,
+when previews are enabled, deployment from same-repository PR workflows.
 The one-time badge setup waits for successful publication of default-branch reports.

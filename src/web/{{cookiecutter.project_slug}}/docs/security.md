@@ -17,7 +17,7 @@ ZAP can be added separately when the application has suitable test fixtures.
 ## Infrastructure validation
 
 `tests/infra/test_compose.py` checks the supplied Compose combinations without
-starting containers. It runs with `just test integration` and skips when the
+starting containers. It runs with `just test monorepo` and skips when the
 Docker CLI is unavailable. Extend these tests with your infrastructure.
 
 Generate with `https=yes` to include an nginx example for `services/api`.

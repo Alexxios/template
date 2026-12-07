@@ -35,8 +35,9 @@ def test_option_combinations(tmp_path, cookiecutter_config, https, previews):
     assert "starter" not in options and "starter_name" not in options
     assert (root / "infra/docker-compose.https.yml").exists() == (https == "yes")
     assert (root / ".github/workflows/publish-previews.yml").exists() == (previews == "yes")
+    assert not (root / ".github/workflows/report-summary.yml").exists()
     if shutil.which("docker"):
-        result = run_just(root, "test", "integration")
+        result = run_just(root, "test", "monorepo")
         assert result.returncode == 0, result.stderr
         if https == "yes":
             compose = subprocess.run(
@@ -77,6 +78,20 @@ def test_option_combinations(tmp_path, cookiecutter_config, https, previews):
             "default-site-published"
             in (root / ".github/workflows/bootstrap-badges.yml").read_text()
         )
+        assert publish["on"]["workflow_call"]["inputs"]["run-id"]["required"] == "true"
+        assert publish["on"]["workflow_run"]["workflows"] == [
+            "Default branch checks and Pages deployment"
+        ]
+        pr = workflow(root, "pull-request")
+        assert pr["jobs"]["publish"]["uses"] == "./.github/workflows/publish-previews.yml"
+        linked = pr["jobs"]["summary"]
+        assert linked["needs"] == ["checks", "publish"]
+        assert "!cancelled()" in linked["if"]
+        action = linked["steps"][-1]
+        assert action["uses"] == "allure-framework/allure-action@v0.9.0"
+        assert "needs.publish.result == 'success'" in action["with"]["remote-href"]
+        assert "needs.publish.outputs.preview-url" in action["with"]["remote-href"]
+        assert linked["permissions"]["checks"] == "write"
 
 
 def load_script(project, name, monkeypatch):
@@ -164,7 +179,7 @@ def test_preview_retention_closes_expires_and_caps(tmp_path, monkeypatch):
     assert remaining == set(range(2, 22))
 
 
-@pytest.mark.parametrize("event_kind", ["push", "pull_request", "fork", "missing_reports"])
+@pytest.mark.parametrize("event_kind", ["push", "pull_request", "call", "fork", "missing_reports"])
 def test_preview_assembly_preserves_default_and_only_publishes_current_local_pr(
     tmp_path, monkeypatch, event_kind
 ):
@@ -176,6 +191,7 @@ def test_preview_assembly_preserves_default_and_only_publishes_current_local_pr(
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     run = {
         "id": 2,
+        "run_attempt": 3,
         "head_sha": "a" * 40,
         "event": "push" if event_kind == "push" else "pull_request",
         "head_branch": "main",
@@ -187,7 +203,21 @@ def test_preview_assembly_preserves_default_and_only_publishes_current_local_pr(
         return run if "/runs/" in path else {"default_branch": "main"}
 
     def pages(path, key=None):
-        return [{"id": 1}] if key else [{"number": 7}]
+        if not key:
+            return [{"number": 7}]
+        assert path.endswith("/actions/artifacts?name=hosted-site")
+        return [
+            {
+                "id": number,
+                "expired": number == 2,
+                "workflow_run": {
+                    "id": number,
+                    "repository_id": 1,
+                    "head_repository_id": 3 if number == 3 else 1,
+                },
+            }
+            for number in (1, 2, 3)
+        ]
 
     def download(run_id, name, destination, **kwargs):
         calls.append((run_id, name))
@@ -219,12 +249,16 @@ def test_preview_assembly_preserves_default_and_only_publishes_current_local_pr(
         "current_pr",
         lambda run: {"number": 7, "head": {"repo": {"full_name": "owner/repo"}}},
     )
-    module.prepare(site, {"workflow_run": {"id": 2}})
+    if event_kind == "call":
+        monkeypatch.setenv("CHECK_RUN_ID", "2")
+        module.prepare(site, {"pull_request": {"number": 7}})
+    else:
+        module.prepare(site, {"workflow_run": {"id": 2}})
     assert (site / "index.html").read_text() == ("new docs" if event_kind == "push" else "old docs")
     assert (site / "pr/7/index.html").read_text() == (
-        "new preview" if event_kind == "pull_request" else "old preview"
+        "new preview" if event_kind in ("pull_request", "call") else "old preview"
     )
-    assert ("preview=pr/7/" in output.read_text()) == (event_kind == "pull_request")
+    assert ("preview=pr/7/" in output.read_text()) == (event_kind in ("pull_request", "call"))
     if event_kind == "fork":
         assert calls == [(1, "hosted-site")]
 

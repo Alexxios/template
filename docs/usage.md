@@ -67,7 +67,7 @@ Customize `templates/service/` and
 
 Each member has editable pytest configuration for its own `tests/` and `src/`.
 Root pytest configuration is for integration tests. `just check services/api`
-checks one member; `just check` runs all members and integration separately.
+checks one member; `just check` runs all members and `monorepo` separately.
 Both include ty; `just typecheck [scope]` runs type checks on their own through uv.
 Each test scope uses a separate environment and produces its own native reports.
 Shared tooling is installed by `just bootstrap`; commit the shared `uv.lock`.
@@ -84,17 +84,20 @@ No custom token or secret is required. The setup PR's checks may await approval.
 
 Pants discovers CI targets and infers dependencies from Python imports using each
 member's scaffolded `BUILD` file. PRs check changed members and their transitive
-dependents, plus integration. Shared changes, deletions, and default-branch runs
+dependents, plus `monorepo`. Shared changes, deletions, and default-branch runs
 check every member. Jobs use `fail-fast: false`; uv and Just still execute checks.
 Use `pants dependencies --transitive services/api:member` or
 `pants dependents --transitive libs/common::` to inspect the native graph.
 Declare relationships that cannot be inferred from imports explicitly in `BUILD`.
 A reporting job collects artifacts and builds member pages, badges, coverage,
 and separate Allure reports/history under `/reports/services/<name>/` and
-`/reports/libs/<name>/`. Integration results stay under `/reports/integration/`
+`/reports/libs/<name>/`. Integration results stay under `/reports/monorepo/`
 and do not contribute to member coverage badges. Default-branch CI deploys Pages;
-PRs retain artifacts without deploying or updating history. Failed checks still
-publish results when report generation succeeds, while keeping failure status.
+PRs retain artifacts and receive the official Allure action summary with duration,
+statuses, and new/flaky/retry counts. With `pr_previews=yes`, the action runs after
+publishing and includes report/filter links when deployment succeeds. PRs never update shared history.
+Failed checks still publish results when report generation succeeds, while keeping
+failure status.
 
 Creation refreshes the workspace README through its Jinja templates. Normal
 `just codegen` preserves existing member READMEs; the setup script only changes

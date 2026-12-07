@@ -16,7 +16,7 @@ Use `just new-service api` and `just new-lib common` to create members
 and regenerate the README tables. No repository is needed to start locally.
 
 `just check services/api` checks one member in its own environment.
-`just check` checks all members and the separate integration scope.
+`just check` checks all members and the separate `monorepo` scope.
 Member pytest configuration discovers only its `tests/` and measures its `src/`.
 Edit `templates/readme/*.jinja` for workspace documentation and run `just codegen`.
 Member READMEs contain direct badge links and remain editable.

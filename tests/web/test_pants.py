@@ -72,26 +72,26 @@ def matrix(project, *, since="HEAD", publish=False):
     return [row["path"] for row in value["include"]]
 
 
-ALL_SCOPES = ["integration", "libs/shared_utils", "libs/storage", "services/api", "services/worker"]
+ALL_SCOPES = ["monorepo", "libs/shared_utils", "libs/storage", "services/api", "services/worker"]
 
 
 @pytest.mark.parametrize(
     "filename, expected",
     [
-        (None, ["integration"]),
-        ("libs/storage/src/storage/status.py", ["integration", "libs/storage", "services/worker"]),
-        ("services/api/src/api/main.py", ["integration", "services/api"]),
+        (None, ["monorepo"]),
+        ("libs/storage/src/storage/status.py", ["monorepo", "libs/storage", "services/worker"]),
+        ("services/api/src/api/main.py", ["monorepo", "services/api"]),
         ("libs/shared_utils/pyproject.toml", ALL_SCOPES),
         ("libs/shared_utils/new_asset.txt", ALL_SCOPES),
         ("uv.lock", ALL_SCOPES),
-        ("tests/test_workspace.py", ["integration"]),
+        ("tests/test_workspace.py", ["monorepo"]),
     ],
 )
 def test_native_changed_selection(repository, filename, expected):
     if filename:
         path = repository / filename
         path.write_text((path.read_text() if path.exists() else "") + "\n# change\n")
-    assert matrix(repository) == expected
+    assert matrix(repository) == sorted(expected)
 
 
 @pytest.mark.parametrize("change", ["delete", "rename", "publish"])
@@ -101,7 +101,7 @@ def test_deletions_renames_and_publication_select_every_member(repository, chang
         path.unlink()
     elif change == "rename":
         path.rename(path.with_name("renamed.py"))
-    assert matrix(repository, publish=change == "publish") == ALL_SCOPES
+    assert matrix(repository, publish=change == "publish") == sorted(ALL_SCOPES)
 
 
 def test_native_queries_follow_imports_without_codegen(repository):
@@ -134,4 +134,4 @@ def test_native_queries_follow_imports_without_codegen(repository):
 def test_empty_workspace_matrix(project):
     if shutil.which("pants") is None:
         pytest.skip("Install the Pants launcher for engine integration")
-    assert matrix(project, since="") == ["integration"]
+    assert matrix(project, since="") == ["monorepo"]

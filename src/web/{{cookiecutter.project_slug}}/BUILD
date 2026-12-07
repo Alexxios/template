@@ -4,4 +4,4 @@ files(
     sources=["**/*", "!services/**", "!libs/**", "!tests/**", "!BUILD"],
 )
 
-files(name="integration", sources=["tests/**"])
+files(name="monorepo", sources=["tests/**"])

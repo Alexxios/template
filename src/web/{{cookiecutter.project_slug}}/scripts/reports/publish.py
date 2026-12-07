@@ -3,11 +3,9 @@
 import json
 import os
 import shutil
-import sys
 import tempfile
 import time
 from pathlib import Path
-from urllib.parse import urlparse
 
 from scripts.reports.artifacts import REPOSITORY, api, attempt_started, current_pr, download, pages
 
@@ -41,15 +39,20 @@ def prune(site: Path, open_numbers: set[int], now: float):
 
 
 def prepare(site: Path, event: dict):
-    previous = pages(
-        f"repos/{REPOSITORY}/actions/workflows/publish-previews.yml/runs?status=success",
-        "workflow_runs",
-    )
-    for run in previous:
-        if download(run["id"], "hosted-site", site):
+    # Reusable calls store artifacts in the parent PR run, even if its tests fail.
+    # This snapshot is uploaded only after a successful Pages deployment.
+    previous = pages(f"repos/{REPOSITORY}/actions/artifacts?name=hosted-site", "artifacts")
+    for artifact in sorted(previous, key=lambda item: item["id"], reverse=True):
+        source = artifact["workflow_run"]
+        if (
+            not artifact["expired"]
+            and source["head_repository_id"] == source["repository_id"]
+            and download(source["id"], "hosted-site", site)
+        ):
             break
     published = ""
-    run = event.get("workflow_run")
+    run_id = os.environ.get("CHECK_RUN_ID")
+    run = {"id": run_id} if run_id else event.get("workflow_run")
     if run:
         run = api(f"repos/{REPOSITORY}/actions/runs/{int(run['id'])}")
         repository = api(f"repos/{REPOSITORY}")
@@ -98,26 +101,5 @@ def prepare(site: Path, event: dict):
         output.write(f"default-ready={str((site / 'reports/index.html').is_file()).lower()}\n")
 
 
-def comment():
-    url = os.environ["PAGE_URL"].rstrip("/")
-    preview = os.environ["PREVIEW"]
-    number = int(preview.split("/")[1])
-    if urlparse(url).scheme != "https" or any(character in url for character in "\n\r()<>"):
-        raise ValueError("Invalid Pages deployment URL")
-    pr = api(f"repos/{REPOSITORY}/pulls/{number}")
-    metadata = json.loads((Path("published-site") / preview / "preview.json").read_text())
-    if pr["state"] != "open" or pr["head"]["sha"] != metadata["sha"]:
-        return
-    api(
-        f"repos/{REPOSITORY}/issues/{number}/comments",
-        data={
-            "body": f"[Published report preview]({url}/{preview}) for `{metadata['sha'][:12]}`. "
-            "Expires after 14 days or when this PR closes."
-        },
-    )
-
-
-if __name__ == "__main__" and "--comment" in sys.argv:
-    comment()
-elif __name__ == "__main__":
+if __name__ == "__main__":
     prepare(Path("published-site"), json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()))

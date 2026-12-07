@@ -104,9 +104,3 @@ def current_pr(run):
         if pr["state"] == "open" and pr["head"]["sha"] == run["head_sha"]:
             return pr
     return None
-
-
-def run_url(run_id):
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", REPOSITORY):
-        raise ValueError("Invalid repository")
-    return f"https://github.com/{REPOSITORY}/actions/runs/{int(run_id)}"

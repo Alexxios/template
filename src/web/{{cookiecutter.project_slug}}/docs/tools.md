@@ -2,7 +2,7 @@
 
 Run `just bootstrap` to install the shared `dev` and `docs` dependency groups
 from the workspace's `pyproject.toml`. The testing tools are available in each
-member's isolated test environment and in the integration environment.
+member's isolated test environment and in the `monorepo` environment.
 
 ## Testing
 
@@ -20,7 +20,7 @@ cross-member integration tests in the root `tests/` directory. Run them with:
 
 ```bash
 just test services/api
-just test integration
+just test monorepo
 just test
 ```
 

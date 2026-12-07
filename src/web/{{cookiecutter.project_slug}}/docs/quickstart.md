@@ -225,10 +225,10 @@ checks the library, integration tests, generated README, and documentation.
 An empty root integration suite is allowed; each member should have tests.
 
 Run only type checks with `just typecheck services/api` or `just typecheck` for
-all members and integration. ty uses each scope's uv environment and declared dependencies.
+all members and `monorepo`. ty uses each scope's uv environment and declared dependencies.
 
 Put library tests in `libs/common/tests/` and cross-member tests in the root
-`tests/`. Use `just test libs/common` or `just test integration` to select a scope.
+`tests/`. Use `just test libs/common` or `just test monorepo` to select a scope.
 Each test scope has its own environment under `.venvs/` and reports under
 `reports/<scope>/`. For example, API coverage is at
 `reports/services/api/coverage/index.html`.
