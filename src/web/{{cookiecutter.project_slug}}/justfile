@@ -95,7 +95,13 @@ lint $scope="": (_validate scope)
     report.mkdir(parents=True, exist_ok=True)
     for name in ("ruff.json", "ruff-format.json", "lint.exit", "format.exit"):
         (report / name).unlink(missing_ok=True)
-    paths = ["conftest.py", "scripts", "tests"] if scope == "monorepo" else [scope]
+    paths = [scope]
+    if scope == "monorepo":
+        paths = ["."]
+        # Members have their own checks and reports; discover all other code from the root.
+        for group in ("services", "libs"):
+            for manifest in Path(group).glob("*/pyproject.toml"):
+                paths.extend(["--extend-exclude", str(manifest.parent)])
     ruff = [os.environ["UV_EXECUTABLE"], "run", "--group", "dev", "python", "-m", "ruff"]
     status = subprocess.run(
         [*ruff, "check", *paths, "--output-format=json", f"--output-file={report / 'ruff.json'}"]
@@ -130,7 +136,11 @@ typecheck $scope="": (_validate scope)
     env = dict(os.environ)
     env.setdefault("UV_PROJECT_ENVIRONMENT", str(root / ".venvs" / scope))
     package = ["--all-packages"] if scope == "monorepo" else []
-    paths = ["conftest.py", "scripts", "tests"] if scope == "monorepo" else ["src", "tests"]
+    paths = ["."]
+    if scope == "monorepo":
+        for group in ("services", "libs"):
+            for manifest in Path(group).glob("*/pyproject.toml"):
+                paths.extend(["--exclude", f"{manifest.parent}/"])
     sys.exit(
         subprocess.run(
             [env["UV_EXECUTABLE"], "run", "--exact", *package, "--group", "dev", "ty", "check", *paths],
@@ -155,14 +165,27 @@ check $scope="": (_validate scope)
     ]
     sys.exit(any(statuses))
 
-# Format one member or monorepo; omit scope to format all code.
+# Format one member or monorepo; omit scope to format everything separately, like lint.
 [script]
 format $scope="": (_validate scope)
     import os
     import subprocess
+    import sys
+    from pathlib import Path
 
     scope = os.environ["scope"]
-    paths = ["conftest.py", "scripts", "tests"] if scope == "monorepo" else [scope or "."]
+    if not scope:
+        sys.exit(
+            subprocess.run(
+                [os.environ["JUST"], "--justfile", os.environ["JUSTFILE"], "_all", "format"]
+            ).returncode
+        )
+    paths = [scope]
+    if scope == "monorepo":
+        paths = ["."]
+        for group in ("services", "libs"):
+            for manifest in Path(group).glob("*/pyproject.toml"):
+                paths.extend(["--extend-exclude", str(manifest.parent)])
     subprocess.run(
         [
             os.environ["UV_EXECUTABLE"],

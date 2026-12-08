@@ -57,13 +57,24 @@ they do not prevent access to transitive or tooling dependencies.
 
 Integration tests use a separate environment with all members installed. Their
 coverage does not contribute to member badges. Empty integration suites are
-allowed; empty member suites fail. Root scripts and integration tests are linted
-under the `monorepo` scope, along with the shared root `conftest.py`. Members
-run their own lint and formatting checks.
+allowed; empty member suites fail.
 
-ty runs in the same scope environments as pytest: `src/` and `tests/` for a member,
-or `conftest.py`, `scripts/`, and `tests/` for `monorepo`. `just typecheck [scope]`
-is included in `just check` and each CI matrix job. Type errors fail the check;
+`just lint`, `just format`, and `just typecheck` discover code throughout each
+member, including `src/`, tests, migrations, scripts, and member-root Python files.
+The `monorepo` scope discovers shared code from the repository root, excluding
+registered members, which have their own checks and reports. Root Python files
+and new directories such as `tools/` or `infra/` are included automatically.
+All three commands accept the same scopes; omitting the scope processes each
+member, then `monorepo`. Lint and formatting use the same file selection.
+
+Cookiecutter `templates/`, Semgrep fixtures in `security/semgrep/`, environments,
+caches, build output, `site/`, and root `reports/` artifacts are excluded.
+`scripts/reports/` remains checked. Standard ignore files also apply. Check
+rendered template code in generated projects; exclude any future fully generated
+Python code by its specific path in both Ruff and ty configuration.
+
+ty runs in the same scope environments as pytest. `just typecheck [scope]` is
+included in `just check` and each CI matrix job. Type errors fail the check;
 diagnostics appear in the command output and CI logs.
 
 Native Ruff, pytest, coverage, and Allure outputs go directly to each scope's
