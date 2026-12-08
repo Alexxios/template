@@ -226,6 +226,11 @@ An empty root integration suite is allowed; each member should have tests.
 
 Run only type checks with `just typecheck services/api` or `just typecheck` for
 all members and `monorepo`. ty uses each scope's uv environment and declared dependencies.
+Lint, formatting, and type checks cover all code in a member, including tests,
+migrations, scripts, and root Python files. The `monorepo` scope covers shared
+code anywhere outside registered members. `just format [scope]` selects the same
+files as `just lint [scope]`; both omit templates, Semgrep fixtures, and generated
+artifacts. See [check scopes and exclusions](ci-reports.md) for details.
 
 Put library tests in `libs/common/tests/` and cross-member tests in the root
 `tests/`. Use `just test libs/common` or `just test monorepo` to select a scope.

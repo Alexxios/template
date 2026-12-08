@@ -84,7 +84,7 @@ adding, removing, or renaming members. `just check-generated` checks for drift.
 Member READMEs contain direct Markdown links and remain yours to edit.
 
 `just bootstrap` installs shared dev/docs tools and creates `.env` from
-`.env.example` if missing. `just test`, `just lint`, `just typecheck`, and `just check` run each
+`.env.example` if missing. `just test`, `just lint`, `just format`, `just typecheck`, and `just check` run each
 member independently, then the `monorepo` scope. Append a scope to select it,
 such as `just test libs/common` or `just check monorepo`. Each test scope has
 its own environment under `.venvs/` and output under `reports/`. Checks continue across
@@ -93,6 +93,11 @@ allowed; a member without tests fails its test check.
 
 `just typecheck [scope]` runs ty through uv in the same environment as that scope's
 tests. `just check` and CI include type checks alongside lint and tests.
+Lint, formatting, and type checks cover the whole member, including migrations,
+scripts, tests, and root Python files. The `monorepo` scope discovers shared code
+throughout the repository outside registered members. `just format [scope]` and
+`just lint [scope]` select the same files. Templates, Semgrep fixtures, environments,
+and generated artifacts are excluded; see [scopes and exclusions](docs/ci-reports.md).
 
 Each member's pytest configuration uses `testpaths = ["tests"]` and coverage of
 its own `src/`. Root pytest configuration covers integration tests only. These

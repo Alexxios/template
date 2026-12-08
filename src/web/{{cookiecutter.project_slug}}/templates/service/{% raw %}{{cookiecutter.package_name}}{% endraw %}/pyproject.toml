@@ -18,7 +18,10 @@ where = ["src"]
 "*" = ["py.typed"]
 
 [tool.ty.environment]
-root = ["src"]
+root = ["src", "."]
+
+[tool.ty.src]
+exclude = ["**/templates/", "**/site/", "**/.venvs/", "**/build/", "**/dist/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

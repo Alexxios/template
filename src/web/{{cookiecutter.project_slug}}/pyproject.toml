@@ -25,10 +25,13 @@ exclude = ["services/.*", "libs/.*"]
 ignored_paths = ["TEAM.md", "TEAMS.md", "templates/team/"]
 
 [tool.ruff]
-src = ["services/*/src", "libs/*/src"]
+# Import roots, not a restriction on which files are checked.
+src = [".", "services/*/src", "libs/*/src"]
 line-length = 100
 target-version = "py{{cookiecutter.python_min_version.replace('.', '')}}"
-extend-exclude = ["templates", "site", "./reports", ".venvs", "build", "dist"]
+# reports/ contains artifacts; scripts/reports/ contains maintained Python code.
+extend-exclude = ["templates", "security/semgrep", "site", "./reports", ".venvs", "build", "dist"]
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "C4"]
@@ -41,7 +44,11 @@ line-ending = "lf"
 docstring-code-format = true
 
 [tool.ty.src]
-exclude = ["templates/", "security/semgrep/"]
+# ty patterns are relative to this project; **/ matches directories at any depth.
+exclude = [
+    "**/templates/", "security/semgrep/", "**/site/", "reports/",
+    "**/.venvs/", "**/build/", "**/dist/",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
