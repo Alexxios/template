@@ -23,7 +23,7 @@ services:
       retries: 30
       test: ["CMD", "uv", "run", "--no-sync", "python", "-c", "import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect('/run/app/api.sock'); s.sendall(b'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n'); assert b' 200 ' in s.recv(64)"]
   nginx:
-    image: nginx:1.28-alpine
+    image: nginx:1.29-alpine
     ports:
       - "127.0.0.1:${HTTP_PORT:-8080}:80"
       - "127.0.0.1:${HTTPS_PORT:-8443}:443"
