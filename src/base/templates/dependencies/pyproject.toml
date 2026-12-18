@@ -15,13 +15,13 @@ dependencies = [
 # {% macro project_tooling() %}
 [project.optional-dependencies]
 dev = [
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-profiling>=1.8.1",
     "pytest-memray>=1.11.0; sys_platform == 'linux' or sys_platform == 'darwin'",
     "coverage>=7.18.0",
-    "tox>=4.67.17",
+    "tox>=4.69.1",
     "pre-commit>=4.7.0",
     "cookiecutter>=2.7.1",
     "allure-pytest>=2.16.2",
