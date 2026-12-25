@@ -6,8 +6,8 @@ version = "0.1.0"
 # {% macro project_tooling() %}
 [project.optional-dependencies]
 dev = [
-    "uv>=0.13.10",
-    "ruff>=0.17.6",
+    "uv>=0.14.0",
+    "ruff>=0.17.8",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "coverage>=7.18.0",
@@ -15,7 +15,7 @@ dev = [
 ]
 docs = [
     "mkdocs>=1.6.1",
-    "mkdocs-material>=9.8.2",
+    "mkdocs-material>=9.8.3",
 ]
 # End of tooling dependencies. {%- endmacro %}
 
